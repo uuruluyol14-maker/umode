@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fen Bilimleri — Uğur ULUYOL | Öğretmen &amp; Veli Takip</title>
+<title>U-Note — Uğur Uluyol | Öğretmen &amp; Veli Takip</title>
 <meta name="description" content="Fen bilimleri özel derslerinde öğrencileri, haftalık ders programını, ödevleri, sınav netlerini tek panelden takip edin.">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="Fen Bilimleri — Uğur ULUYOL">
+<meta property="og:title" content="U-Note — Uğur Uluyol">
 <meta property="og:description" content="Özel ders öğrencileri, haftalık program, ödev, net ve ödeme takibi için öğretmen ve veli paneli.">
 <meta property="og:type" content="website">
 
@@ -862,9 +862,22 @@ h1,h2,h3,h4{letter-spacing:-0.028em;font-weight:800}
     border-color:rgba(0,122,255,.35);
     box-shadow:0 12px 26px rgba(0,102,214,.10), inset 0 1px 0 #FFFFFF;
   }
+  #choiceParent:hover{
+    border-color:rgba(11,122,86,.35);
+    box-shadow:0 12px 26px rgba(11,122,86,.11), inset 0 1px 0 #FFFFFF;
+  }
+  .login-choice:hover .choice-ic-3d{
+    transform:scale(1.045);
+  }
 }
 .choice-ic{
-  width:52px;height:52px;background:transparent!important;padding:0;
+  width:56px;height:56px;flex-shrink:0;border-radius:15px;overflow:hidden;
+  background:transparent!important;padding:0;
+  box-shadow:0 8px 18px rgba(15,23,42,.16), 0 1px 3px rgba(15,23,42,.10);
+}
+.choice-ic-3d{
+  width:56px;height:56px;display:block;object-fit:cover;border-radius:15px;
+  transition:transform 200ms var(--ease-apple);
 }
 .choice-ic .ag-sq-svg{width:50px;height:50px}
 
@@ -1206,8 +1219,8 @@ body.is-umode-view #backTop{display:none!important}
 <div class="login-screen" id="loginScreen">
   <div class="login-shell">
     <aside class="login-brand">
-      <img class="login-logo1" alt="Uğur Uluyol — Fen Bilimleri" src="fen-brand-logo.png">
-      <p class="brand-foot">Fen Bilimleri Öğretmeni Uğur Uluyol tarafından hazırlanmıştır</p>
+      <img class="login-logo1" alt="U-Note — Uğur Uluyol" src="fen-brand-logo.png">
+      <p class="brand-foot"><b style="color:#FFFFFF;letter-spacing:-.01em">U-Note</b> · Fen Bilimleri Öğretmeni Uğur Uluyol tarafından hazırlanmıştır</p>
     </aside>
     <div class="login-card">
       <div class="peek-mascot" aria-hidden="true">
@@ -1220,12 +1233,12 @@ body.is-umode-view #backTop{display:none!important}
       <div id="loginChoice">
         <h2 class="choice-title">Nasıl giriş yapmak istersiniz?</h2>
         <button type="button" class="login-choice" id="choiceTeacher">
-          <span class="choice-ic" style="background:#f1edff;color:#6c4cf1"><span data-icon="users"></span></span>
+          <span class="choice-ic"><img class="choice-ic-3d" src="login-teacher-3d.jpg?v=2" width="56" height="56" alt=""></span>
           <span class="choice-txt"><b>Öğretmen Girişi</b><small>Tam panel erişimi — öğrenciler, program</small></span>
           <span class="choice-arrow">›</span>
         </button>
         <button type="button" class="login-choice" id="choiceParent">
-          <span class="choice-ic" style="background:#ffe9f3;color:#d6336c"><span data-icon="heart"></span></span>
+          <span class="choice-ic"><img class="choice-ic-3d" src="login-parent-3d.jpg" width="56" height="56" alt=""></span>
           <span class="choice-txt"><b>Veli Girişi</b><small>Çocuğunuzun ders, ödev, performansı — size verilen şifreyle</small></span>
           <span class="choice-arrow">›</span>
         </button>
@@ -1254,8 +1267,8 @@ body.is-umode-view #backTop{display:none!important}
   <span class="sb-layer l2" aria-hidden="true"></span>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-logo"><img class="brand-logo1-img" alt="Uğur Uluyol — Fen Bilimleri" src="fen-brand-logo.png"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px"><h1 style="font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.01em">Öğretmen &amp; Veli Paneli</h1></div>
+      <div class="brand-logo"><img class="brand-logo1-img" alt="U-Note — Uğur Uluyol" src="fen-brand-logo.png"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px"><h1 style="font-size:13px;font-weight:800;color:var(--ink-2);letter-spacing:-.01em">U-Note <span style="font-weight:600;color:var(--muted)">· Öğretmen &amp; Veli</span></h1></div>
       <button class="sb-collapse teacher-only" id="sbCollapse" aria-label="Kenar çubuğunu daralt" title="Daralt">‹</button>
     </div>
     
@@ -1787,6 +1800,26 @@ function appleSquircleIcon(kind) {
         <path d="M48 22 74 68a4.5 4.5 0 0 1-3.9 6.8H25.9A4.5 4.5 0 0 1 22 68L48 22z" fill="url(#${id}s)"/>
         <path d="M48 39v14" stroke="#E11D48" stroke-width="5.5" stroke-linecap="round"/>
         <circle cx="48" cy="62" r="3.4" fill="#E11D48"/>
+      `
+    },
+    login_teacher: {
+      a:'#38BDF8', b:'#0066D6', c:'#0B2559', glow:'rgba(0,102,214,.32)',
+      glyph:`
+        <!-- Akademik Kep (Öğretmen) -->
+        <path d="M48 24 19 37.5 48 51 77 37.5 48 24z" fill="url(#${id}s)"/>
+        <path d="M30 45.5v13.5c0 4.8 8.1 9.5 18 9.5s18-4.7 18-9.5V45.5L48 54.5 30 45.5z" fill="#FFFFFF" opacity="0.86"/>
+        <path d="M71 40.5v16.5" stroke="#FDE047" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="71" cy="59.5" r="3.8" fill="#FDE047"/>
+      `
+    },
+    login_parent: {
+      a:'#34D399', b:'#0B8A62', c:'#064E3B', glow:'rgba(11,138,98,.32)',
+      glyph:`
+        <!-- Veli & Öğrenci (Ebeveyn + Çocuk silüeti) -->
+        <circle cx="37" cy="34" r="9.5" fill="url(#${id}s)"/>
+        <path d="M21 68c0-9.6 7.2-16.2 16-16.2s16 6.6 16 16.2c0 1.4-1.1 2.5-2.5 2.5h-27c-1.4 0-2.5-1.1-2.5-2.5z" fill="url(#${id}s)"/>
+        <circle cx="62" cy="43.5" r="7.2" fill="#FFFFFF" opacity="0.92"/>
+        <path d="M51 68c0-6.8 5-11.6 11-11.6s11 4.8 11 11.6c0 1.4-1.1 2.5-2.5 2.5h-17c-1.4 0-2.5-1.1-2.5-2.5z" fill="#A7F3D0"/>
       `
     },
     pencil: {
@@ -2324,7 +2357,7 @@ function renderBadges(){
     e.classList.toggle('is-sent',incoming===0&&sentPending>0);
     e.title=tip;
   });
-  const baseTitle='Fen Bilimleri — Uğur ULUYOL | Öğretmen & Veli Takip';
+  const baseTitle='U-Note — Uğur Uluyol | Öğretmen & Veli Takip';
   document.title=incoming>0?`(${incoming}) ${baseTitle}`:baseTitle;
   document.getElementById('navMessagesLbl').textContent=ui.parentMode?'Öğretmene Mesaj':'Veli Mesajları';
   document.getElementById('btnMessagesLbl').textContent=ui.parentMode?'Öğretmene Mesaj':'Mesajlar';
@@ -3505,7 +3538,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.__escKatman)clos
 /* ================= YEDEK ================= */
 document.getElementById('btnExport')?.addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fen-paneli-yedek-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='u-note-yedek-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href);
   try{localStorage.setItem('fenLastBackup',todayISO());}catch(e){}renderLastBackupDate();toast('Yedek indirildi');
 });
 document.getElementById('btnImport')?.addEventListener('click',()=>document.getElementById('importFile').click());
@@ -3553,7 +3586,7 @@ document.getElementById('importFile').addEventListener('change',async e=>{
     ui.activeStudentId=state.students[0]?.id||null;
     if(typeof loadAuth==='function')authStore=loadAuth();
     save();render();toast('Yedek yüklendi');
-  }catch{toastMsg('Dosya okunamadı veya yedek bozuk. Lütfen Fen Paneli yedek dosyasını seçin.',true);}
+  }catch{toastMsg('Dosya okunamadı veya yedek bozuk. Lütfen U-Note yedek dosyasını seçin.',true);}
 });
 document.getElementById('btnReset')?.addEventListener('click',async()=>{
   if(!await onayAl('Tüm veriler silinip örnek veriler yüklenecek. Emin misiniz?'))return;
@@ -3805,13 +3838,13 @@ function updateSbVert(){
   try{if(localStorage.getItem('fenSbOpen')!=='0')sb.classList.add('sb-open');}catch(e){sb.classList.add('sb-open');}
   function setOpen(open,persist){
     sb.classList.toggle('sb-open',open);
-    if(logo)logo.title=open?'Fen Paneli':'Paneli aç';
+    if(logo)logo.title=open?'U-Note':'Paneli aç';
     if(persist!==false){try{localStorage.setItem('fenSbOpen',open?'1':'0');}catch(e){}}
     setTimeout(()=>{if(window.moveNavIndicator)moveNavIndicator();},680);
   }
   window.fenSbSetOpen=setOpen;
   const logo=sb.querySelector('.brand-logo');
-  if(logo){logo.title=sb.classList.contains('sb-open')?'Fen Paneli':'Paneli aç';logo.addEventListener('click',()=>{if(!sb.classList.contains('sb-open'))setOpen(true);});}
+  if(logo){logo.title=sb.classList.contains('sb-open')?'U-Note':'Paneli aç';logo.addEventListener('click',()=>{if(!sb.classList.contains('sb-open'))setOpen(true);});}
   const colBtn=document.getElementById('sbCollapse');
   if(colBtn)colBtn.addEventListener('click',e=>{e.stopPropagation();setOpen(false);});
   /* Ray ipuçları */
