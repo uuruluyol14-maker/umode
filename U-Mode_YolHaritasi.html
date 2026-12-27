@@ -2162,13 +2162,13 @@ function iconSVG(name) {
 
 function compute(s) {
   const doneHws = s.homeworks.filter(h => h.done).length;
-  const totalHws = Math.max(1, s.homeworks.length);
+  const totalHws = s.homeworks.length;
   const doneRead = s.readings.filter(r => r.read).length;
-  const totalRead = Math.max(1, s.readings.length);
+  const totalRead = s.readings.length;
   const att = Math.min(s.targetAttendance, s.attendance);
 
   const tVals = Object.values(s.topics);
-  const avgTopic = Math.round(tVals.reduce((a, b) => a + b, 0) / Math.max(1, tVals.length));
+  const avgTopic = tVals.length ? Math.round(tVals.reduce((a, b) => a + b, 0) / tVals.length) : 0;
   const doneUnits = tVals.filter(v => v >= 100).length;
 
   const sortedExams = [...s.exams].sort((a, b) => a.date - b.date);
@@ -2178,8 +2178,8 @@ function compute(s) {
   const netDelta = latestExam && prevExam ? Math.round((latestExam.net - prevExam.net) * 10) / 10 : null;
 
   const p1Net   = latestExam ? Math.min(50, Math.round((latestExam.net / 20) * 44) + (netDelta !== null && netDelta > 0 ? 6 : 0)) : 0;
-  const p2Hw    = Math.round((doneHws / totalHws) * 45);
-  const p3Read  = Math.round((doneRead / totalRead) * 30);
+  const p2Hw    = totalHws ? Math.round((doneHws / totalHws) * 45) : 0;
+  const p3Read  = totalRead ? Math.round((doneRead / totalRead) * 30) : 0;
   const p4Att   = Math.round((att / Math.max(1, s.targetAttendance)) * 40);
   const p5Timed = s.timedExam.status === 'approved' ? 45 : 0;
   const p6Units = Math.round((avgTopic / 100) * 40);
@@ -2605,7 +2605,7 @@ function openReadModal(itemId) {
   if (!item) return;
 
   if (readerState.timer) { clearInterval(readerState.timer); readerState.timer = 0; }
-  const perReadPts = Math.round(30 / g.totalRead);
+  const perReadPts = Math.round(30 / Math.max(1, g.totalRead));
   readerState.itemId = itemId;
   readerState.secLeft = item.read ? 0 : 8;
   readerState.scrolledEnd = item.read ? true : false;
@@ -2686,7 +2686,7 @@ function renderOffStage(s, g) {
 function renderRoadmapView(s, g) {
   const container = document.getElementById('view-roadmap');
   const vaultState = s.vaultOpened ? 'opened' : g.vaultReady ? 'ready' : 'locked';
-  const perReadPts = Math.round(30 / g.totalRead);
+  const perReadPts = Math.round(30 / Math.max(1, g.totalRead));
   const serialCode = `UM-${String(s.id).slice(0, 2).toUpperCase()}-0426`;
   const currentChar = CHARACTERS.find(c => c.id === s.avatarId) || CHARACTERS[0];
   const dynamicStops = ROADMAP_STOPS.map((st, idx) => {
@@ -2731,7 +2731,7 @@ function renderRoadmapView(s, g) {
           <span class="big-pill num">${iconSVG('bolt')}Bu hafta +${g.weeklyPoints} puan</span>
           ${examWeekX2
             ? `<span class="big-pill is-amber">${iconSVG('star')}2x Puan Haftası!</span>`
-            : `<span class="big-pill is-green num">${iconSVG('flame')}${s.streakWeeks} hafta üst üste</span>`}
+            : `<span class="big-pill is-green num">${iconSVG('flame')}${s.streakWeeks > 0 ? `${s.streakWeeks} hafta üst üste` : 'Yeni başladı!'}</span>`}
         </div>
       </div>
 
@@ -2841,7 +2841,7 @@ function renderRoadmapView(s, g) {
               </div>
             </div>
 
-            ${s.readings.map(r => `
+            ${s.readings.length ? s.readings.map(r => `
               <div class="mission-item ${r.read ? 'is-done' : ''}" data-preview-pts="${r.read ? 0 : perReadPts}">
                 <div class="mission-left">
                   <span class="mission-ic">${iconSVG('book')}</span>
@@ -2857,7 +2857,17 @@ function renderRoadmapView(s, g) {
                   </button>
                 </div>
               </div>
-            `).join('')}
+            `).join('') : `
+              <div class="mission-item">
+                <div class="mission-left">
+                  <span class="mission-ic">${iconSVG('book')}</span>
+                  <div>
+                    <div class="mission-title">Koçluk Notları &amp; Öğrenme Merkezi</div>
+                    <div class="mission-sub">Öğretmenin yeni not veya ders föyü eklediğinde burada açılacak.</div>
+                  </div>
+                </div>
+              </div>
+            `}
           </div>
         </section>
 
@@ -2898,12 +2908,12 @@ function renderRoadmapView(s, g) {
                 <span class="week-pts num">+${g.p2Hw} p</span>
               </div>
               <div class="hw-list">
-                ${s.homeworks.map(h => `
+                ${s.homeworks.length ? s.homeworks.map(h => `
                   <div class="hw-row ${h.done ? 'done' : ''}">
                     <span class="hw-mark">${iconSVG('check')}</span>
                     <span>${esc(h.title)}</span>
                   </div>
-                `).join('')}
+                `).join('') : `<div class="week-note">Henüz ödev atanmadı</div>`}
               </div>
             </div>
 
@@ -4135,56 +4145,31 @@ window.addEventListener('message', e => {
         firstName,
         grade: inc.grade || '8. Sınıf',
         avatarId: savedChars[inc.id] || (old && old.avatarId) || fallbackChars[idx % fallbackChars.length],
-        streakWeeks: old ? old.streakWeeks : Math.max(1, Math.min(8, inc.streakWeeks || 3)),
-        freezeLeft: old ? old.freezeLeft : 1,
+        streakWeeks: old ? old.streakWeeks : (Number(inc.streakWeeks) || 0),
+        freezeLeft: old ? old.freezeLeft : 0,
         monthlyPointGoal: old ? old.monthlyPointGoal : 1000,
-        prevMonthPoints: old ? old.prevMonthPoints : (inc.prevMonthPoints ?? 620),
+        prevMonthPoints: old ? old.prevMonthPoints : (Number(inc.prevMonthPoints) || 0),
         vaultOpened: old ? old.vaultOpened : false,
         vaultForceReady: old ? old.vaultForceReady : false,
         bonuses: old ? old.bonuses : { top10Rank: false, schoolExam95: false },
-        readings: (inc.readings && inc.readings.length)
+        readings: Array.isArray(inc.readings)
           ? inc.readings.map(r => {
               const oldR = old && old.readings ? old.readings.find(x => x.id === r.id) : null;
               return { ...r, read: Boolean(r.read || (oldR && oldR.read)) };
             })
-          : (old && old.readings && old.readings.length ? old.readings : [{
-              id: 'welcome_' + inc.id,
-              kind: 'Koçluk Notları',
-              date: 'Güncel',
-              title: 'Koçluk Notu: Haftalık Çalışma Planı',
-              summary: 'Öğretmeninin senin için hazırladığı çalışma notunu açıp oku.',
-              read: false,
-              content: {
-                intro: `Merhaba ${firstName}! Düzenli tekrar, ödev takibi ve haftalık branş denemesiyle puanlarını toplayıp sürpriz ödüle ulaşabilirsin.`,
-                points: [
-                  'Her ders sonrası konuyu 15 dakika gözden geçir.',
-                  'Ödevlerini zamanında bitirerek haftalık +45 puanı kap.',
-                  'Deneme sonrası yanlış yaptığın soruları mutlaka incele.'
-                ],
-                note: 'Harika gidiyorsun — yol haritandaki bir sonraki durağa çok az kaldı!'
-              }
-            }]),
+          : [],
         timedExam: old ? old.timedExam : {
           title: `${inc.grade || 'Fen'} Branş Denemesi (20 Soru)`,
           limitMin: 30, status: 'idle', elapsedSec: 0, startedAt: 0, tabLeaves: 0,
           answerKey: defaultKey,
           answers: Array(20).fill(''), result: null, verifyQ: null
         },
-        historyWeeks: old ? old.historyWeeks : [
-          { wk:'H1', pts:170, closed:2 }, { wk:'H2', pts:195, closed:2 },
-          { wk:'H3', pts:220, closed:3 }, { wk:'H4', pts:185, closed:2 },
-          { wk:'H5', pts:230, closed:3 }, { wk:'H6', pts:210, closed:2 },
-          { wk:'H7', pts:225, closed:3 }, { wk:'H8', pts:240, closed:3 },
-          { wk:'H9', pts:235, closed:3 }, { wk:'H10', pts:215, closed:2 },
-          { wk:'H11', pts:240, closed:3 }
-        ],
-        exams: Array.isArray(inc.exams) ? inc.exams : (old ? old.exams : []),
-        homeworks: Array.isArray(inc.homeworks) && inc.homeworks.length
-          ? inc.homeworks
-          : [{ id:'hw0_' + inc.id, title:'Henüz ödev atanmadı', done:false }],
+        historyWeeks: old ? old.historyWeeks : (Array.isArray(inc.historyWeeks) ? inc.historyWeeks : []),
+        exams: Array.isArray(inc.exams) ? inc.exams : [],
+        homeworks: Array.isArray(inc.homeworks) ? inc.homeworks : [],
         attendance: Number(inc.attendance) || 0,
         targetAttendance: Math.max(1, Number(inc.targetAttendance) || 2),
-        topics: inc.topics && Object.keys(inc.topics).length ? inc.topics : { 'Genel İlerleme': 0 }
+        topics: inc.topics && Object.keys(inc.topics).length ? inc.topics : {}
       };
     });
   }

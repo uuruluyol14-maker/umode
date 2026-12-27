@@ -593,18 +593,26 @@ button.cal-day:hover{border-color:var(--accent)}
 
 /* SECTION-MSG */
 .pdf-panel{margin-top:14px;border:1px dashed var(--line);border-radius:var(--r-md);padding:14px 16px;background:var(--surface-2)}
-.msg-inbox{display:flex;flex-direction:column;gap:4px;max-height:22vh;overflow-y:auto;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.msg-inbox-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
-.msg-inbox-item:hover{background:var(--surface-2);border-color:var(--line)}
+.msg-inbox{display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto;padding-bottom:4px}
+.msg-inbox.is-hidden{display:none}
+.msg-search{width:100%;min-height:40px;padding:8px 12px;border-radius:var(--r-sm);border:1.5px solid var(--line);background:var(--surface);font-size:14px;margin-bottom:6px;outline:none}
+.msg-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.msg-inbox-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:13px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:var(--ink);cursor:pointer;text-align:left;transition:background .14s,border-color .14s}
+.msg-inbox-item:hover{background:var(--surface-2);border-color:var(--accent)}
 .msg-inbox-item.active{background:var(--accent-tint);border-color:var(--accent)}
-.msg-inbox-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}
-.msg-inbox-toggle:hover{border-color:var(--accent)}
-.msg-inbox-toggle svg{width:16px;height:16px;flex-shrink:0}
-.msg-inbox-item .mi-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.msg-inbox-item .mi-txt b{font-size:13px;color:var(--ink)}
+.msg-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0}
+.msg-chat-bar{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.msg-back-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2);font-size:13px;font-weight:800;color:var(--ink);cursor:pointer;flex-shrink:0}
+.msg-back-btn:hover{border-color:var(--accent);color:var(--accent-dark)}
+.msg-chat-who{min-width:0;flex:1}
+.msg-chat-who b{display:block;font-size:14.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-chat-who small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.msg-inbox-item .mi-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msg-inbox-item .mi-txt b{font-size:14px;color:var(--ink)}
 .msg-inbox-item .mi-txt b.is-sender{color:var(--ok)}
-.msg-inbox-item .mi-prev{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg-thread{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;padding:6px 14px 6px 4px}
+.msg-inbox-item .mi-prev{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-thread{display:flex;flex-direction:column;gap:10px;max-height:50vh;overflow-y:auto;padding:6px 14px 6px 4px}
+.msg-thread.is-hidden{display:none}
 .msg{max-width:82%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.55;font-weight:500;position:relative;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);overflow-wrap:anywhere}
 .msg.mine{background:var(--accent);border-color:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
 .msg.theirs{align-self:flex-start;border-bottom-left-radius:5px;background:var(--surface)}
@@ -2177,6 +2185,7 @@ function buildUModePayload(){
       const readings=[...coach,...learn];
       const attDates=attendanceOf(s.id);
       const weekAtt=attDates.filter(d=>d>=weekAgo).length;
+      const weekBuckets=new Set(attDates.map(d=>{const dt=new Date(d+'T12:00:00');return Math.floor(dt.getTime()/(7*864e5));}));
       const tp=state.topicProgress?.[s.id]||{};
       const topics={};
       topicsOf(s).forEach(t=>{topics[t]=Number(tp[t])||0;});
@@ -2184,8 +2193,11 @@ function buildUModePayload(){
       return {
         id:s.id,name:s.name,grade:s.grade||'8. Sınıf',
         homeworks:hws,readings,exams,
-        attendance:Math.min(2,weekAtt||Math.min(2,attDates.length)),
+        attendance:Math.min(2,weekAtt),
         targetAttendance:2,
+        streakWeeks:weekBuckets.size,
+        prevMonthPoints:0,
+        historyWeeks:[],
         topics
       };
     })
@@ -3311,59 +3323,120 @@ document.getElementById('waOpenBtn').addEventListener('click',()=>{
   toast('WhatsApp taslak olarak açıldı — göndermek için orada "Gönder"e basın');
 });
 
-/* ================= MESAJLAR ================= */
+/* ================= MESAJLAR (2-EKRAN: VELİ LİSTESİ ↔ SADECE SEÇİLİ SOHBET) ================= */
 function openMessages(){
   const s=activeStudent();if(!s){toast('Önce öğrenci seçin.',true);return;}
-  if(ui.parentMode)ui.msgStudentId=s.id;
-  else if(!ui.msgStudentId||!studentById(ui.msgStudentId))ui.msgStudentId=s.id;
-  if(ui.msgStudentId)markMessagesRead(ui.msgStudentId);
+  ui.msgSearch='';
+  if(ui.parentMode){
+    ui.msgStudentId=s.id;
+    ui.msgView='chat';
+    markMessagesRead(ui.msgStudentId);
+  }else{
+    ui.msgView='list';
+    if(!ui.msgStudentId||!studentById(ui.msgStudentId))ui.msgStudentId=s.id;
+  }
   document.getElementById('msgHint').textContent=ui.parentMode?'':'Mesajlar bu cihazda saklanır.';
   renderMessages();openModal('msgModal');renderBadges();
 }
 function renderMessages(){
   const inbox=document.getElementById('msgInbox');
+  const thread=document.getElementById('msgThread');
+  const compose=document.querySelector('.msg-compose');
   const titleEl=document.getElementById('msgTitle'),subEl=document.getElementById('msgSub');
-  if(ui.parentMode){inbox.innerHTML='';}
-  else{
-    const sortedStudents=[...state.students].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'tr'));
-    const inboxOpen=!!ui.msgInboxOpen;
-    inbox.innerHTML=`<button type="button" class="msg-inbox-toggle" id="msgInboxToggle" aria-expanded="${inboxOpen}">
-        ${icon('users')}Veli Mesajları <span class="pill pill-grey">${sortedStudents.length}</span>
-        <span style="margin-left:auto;font-weight:800">${inboxOpen?'▴':'▾'}</span>
-      </button>`+
-      (inboxOpen?(sortedStudents.map(st=>{
+  const isChat=ui.parentMode||ui.msgView==='chat';
+
+  if(!isChat){
+    // EKRAN 1: SADECE VELİ LİSTESİ (okunmamışlar en üstte + arama)
+    inbox.classList.remove('is-hidden');
+    thread.classList.add('is-hidden');
+    if(compose)compose.style.display='none';
+
+    const q=(ui.msgSearch||'').trim().toLocaleLowerCase('tr-TR');
+    const sortedStudents=[...state.students].sort((a,b)=>{
+      const ua=unreadForTeacher(a.id),ub=unreadForTeacher(b.id);
+      if(ub!==ua)return ub-ua;
+      const ma=state.messages.filter(m=>m.studentId===a.id).reduce((t,m)=>Math.max(t,m.createdAt||0),0);
+      const mb=state.messages.filter(m=>m.studentId===b.id).reduce((t,m)=>Math.max(t,m.createdAt||0),0);
+      if(mb!==ma)return mb-ma;
+      return String(a.name||'').localeCompare(String(b.name||''),'tr');
+    }).filter(st=>!q||String(st.name||'').toLocaleLowerCase('tr-TR').includes(q)||String(st.parent||'').toLocaleLowerCase('tr-TR').includes(q));
+
+    titleEl.textContent='Veli Mesajları';
+    subEl.textContent='Sohbet etmek için bir veli seçin';
+
+    inbox.innerHTML=`
+      ${state.students.length>=4?`<input type="search" class="msg-search" id="msgSearchInput" value="${esc(ui.msgSearch||'')}" placeholder="Öğrenci veya veli ara…">`:''}
+      ${sortedStudents.map(st=>{
         const msgs=state.messages.filter(m=>m.studentId===st.id).sort((a,b)=>a.createdAt-b.createdAt);
         const last=msgs[msgs.length-1];
         const un=unreadForTeacher(st.id);
         const su=sentUnreadByParent(st.id);
-        const sender=msgs.some(m=>m.author==='parent');
-        return `<button type="button" class="msg-inbox-item ${ui.msgStudentId===st.id?'active':''}" data-msg-student="${st.id}">
-          <span class="mi-txt"><b class="${sender?'is-sender':''}">${esc(st.name)}</b><span class="mi-prev">${last?esc(String(last.text).slice(0,70)):'Henüz mesaj yok'}</span></span>
-          ${un?`<span class="pill pill-rose">${un} yeni</span>`:''}${su?`<span class="pill pill-sky">${su} iletildi</span>`:''}
+        return `<button type="button" class="msg-inbox-item" data-msg-student="${st.id}">
+          <span class="msg-av" style="${avColor(st.id)}">${esc(initials(st.name))}</span>
+          <span class="mi-txt">
+            <b class="${un?'is-sender':''}">${esc(st.name)}${st.parent?` <span style="font-weight:600;color:var(--muted);font-size:12.5px">· ${esc(st.parent)}</span>`:''}</b>
+            <span class="mi-prev">${last?esc(String(last.text).slice(0,72)):'Henüz mesaj yok — dokunup yazın'}</span>
+          </span>
+          ${un?`<span class="pill pill-rose">${un} yeni</span>`:su?`<span class="pill pill-sky">${su} iletildi</span>`:`<span style="color:var(--muted);font-weight:800;font-size:16px">›</span>`}
         </button>`;
-      }).join('')||'<p class="hint">Öğrenci yok.</p>'):'');
+      }).join('')||'<p class="hint" style="text-align:center;padding:18px 0">Eşleşen veli bulunamadı.</p>'}
+    `;
+
+    const sInp=document.getElementById('msgSearchInput');
+    if(sInp){
+      sInp.addEventListener('input',e=>{
+        ui.msgSearch=e.target.value;
+        const pos=e.target.selectionStart;
+        renderMessages();
+        const again=document.getElementById('msgSearchInput');
+        if(again){again.focus();try{again.setSelectionRange(pos,pos);}catch{}}
+      });
+    }
+    inbox.querySelectorAll('[data-msg-student]').forEach(b=>b.addEventListener('click',()=>{
+      ui.msgStudentId=b.dataset.msgStudent;
+      ui.msgView='chat';
+      markMessagesRead(ui.msgStudentId);
+      renderMessages();renderBadges();
+    }));
+    return;
   }
-  const s=ui.msgStudentId?studentById(ui.msgStudentId):null;
-  if(ui.parentMode){titleEl.textContent='Öğretmene Mesaj';subEl.textContent='Mesajınız öğretmen panelinde görünür.';}
-  else{titleEl.textContent='Mesajlar';subEl.textContent=s?`${s.name}${s.parent?' · '+s.parent:''} · son görülme: ${s.parentLastSeenAt?fmtTs(s.parentLastSeenAt):'henüz giriş yapmadı'}`:'Listeden bir öğrenci seçin';}
-  const thread=document.getElementById('msgThread');
+
+  // EKRAN 2: YALNIZCA SEÇİLİ VELİNİN SOHBETİ (diğer isimler tamamen gizli!)
+  const s=ui.msgStudentId?studentById(ui.msgStudentId):activeStudent();
+  thread.classList.remove('is-hidden');
+  if(compose)compose.style.display=s?'flex':'none';
+
+  if(ui.parentMode){
+    inbox.classList.add('is-hidden');
+    inbox.innerHTML='';
+    titleEl.textContent='Öğretmene Mesaj';
+    subEl.textContent='Mesajınız öğretmen panelinde görünür.';
+  }else{
+    inbox.classList.remove('is-hidden');
+    const totalOtherUnread=state.students.filter(st=>st.id!==s?.id).reduce((sum,st)=>sum+unreadForTeacher(st.id),0);
+    titleEl.textContent=s?s.name:'Mesajlar';
+    subEl.textContent=s?`${s.parent?s.parent+' · ':''}Son görülme: ${s.parentLastSeenAt?fmtTs(s.parentLastSeenAt):'henüz giriş yapmadı'}`:'';
+    inbox.innerHTML=`
+      <div class="msg-chat-bar">
+        <button type="button" class="msg-back-btn" id="btnMsgBack">← Tüm Veliler${totalOtherUnread?` (${totalOtherUnread})`:''}</button>
+        ${s?`<span class="msg-av" style="width:32px;height:32px;font-size:11.5px;${avColor(s.id)}">${esc(initials(s.name))}</span>
+        <div class="msg-chat-who"><b>${esc(s.name)}</b><small>${esc(s.parent||'Veli sohbeti')}</small></div>`:''}
+      </div>
+    `;
+    const btnBack=document.getElementById('btnMsgBack');
+    if(btnBack)btnBack.addEventListener('click',()=>{ui.msgView='list';renderMessages();});
+  }
+
   const list=s?state.messages.filter(m=>m.studentId===s.id).sort((a,b)=>a.createdAt-b.createdAt):[];
-  thread.innerHTML=!s?`<div class="empty"><div class="e-ic">${icon('message')}</div><b>Öğrenci seçilmedi</b><p>Mesajlaşmak için yukarıdaki listeden bir öğrenci seçin.</p></div>`
+  thread.innerHTML=!s?`<div class="empty"><div class="e-ic">${icon('message')}</div><b>Öğrenci seçilmedi</b><p>Sohbet için bir veli seçin.</p></div>`
     :list.length?list.map(m=>{
       const mine=ui.parentMode?m.author==='parent':m.author==='teacher';
       const read=m.author==='teacher'?m.readByParentAt:m.readByTeacherAt;
       const sender=m.author==='teacher'?'Öğretmen':(ui.parentMode?'Siz':esc(s.name)+' velisi');
       return `<div class="msg ${mine?'mine':'theirs'}">${esc(m.text)}<small><b style="color:var(--ok)">${sender}</b> · ${fmtTs(m.createdAt)}${read?' · ✓ okundu '+fmtTs(read):''}</small>${mine?`<button class="msg-del" data-msg-del="${m.id}" title="Sil">×</button>`:''}</div>`;
     }).join('')
-    :`<div class="empty"><div class="e-ic">${icon('message')}</div><b>Mesaj yok</b><p>İlk mesajı yazın.</p></div>`;
+    :`<div class="empty"><div class="e-ic">${icon('message')}</div><b>Henüz mesaj yok</b><p>Aşağıdan ilk mesajı yazabilirsiniz.</p></div>`;
   thread.scrollTop=thread.scrollHeight;
-  const compose=document.querySelector('.msg-compose');
-  if(compose)compose.style.display=s?'flex':'none';
-  const inboxToggle=document.getElementById('msgInboxToggle');
-  if(inboxToggle)inboxToggle.addEventListener('click',()=>{ui.msgInboxOpen=!ui.msgInboxOpen;renderMessages();});
-  inbox.querySelectorAll('[data-msg-student]').forEach(b=>b.addEventListener('click',()=>{
-    ui.msgStudentId=b.dataset.msgStudent;markMessagesRead(ui.msgStudentId);renderMessages();renderBadges();
-  }));
   thread.querySelectorAll('[data-msg-del]').forEach(b=>b.addEventListener('click',async()=>{
     if(!await onayAl('Mesaj silinsin mi?'))return;
     state.messages=state.messages.filter(x=>x.id!==b.dataset.msgDel);save();renderMessages();renderBadges();
