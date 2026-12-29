@@ -1573,8 +1573,8 @@ body.is-umode-view #backTop{display:none!important}
   <div class="modal-head"><div><h3 id="pwModalTitle">Şifre Değiştir</h3><p id="pwModalSub">—</p></div><button class="modal-x" data-close aria-label="Kapat"><span data-icon="x"></span></button></div>
   <form id="pwForm">
     <div class="modal-body"><div class="form-grid">
-      <div class="field full" id="pwCurrentWrap"><label for="pwCurrent">Mevcut Şifre</label><input id="pwCurrent" type="password" autocomplete="current-password"></div>
-      <div class="field"><label for="pwNew">Yeni Şifre</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="En az 8 karakter"></div>
+      <div class="field full" id="pwCurrentWrap"><label for="pwCurrent" id="pwCurrentLbl">Mevcut Şifre</label><div style="display:flex;gap:8px;align-items:center"><input id="pwCurrent" type="password" autocomplete="current-password" style="flex:1"><button type="button" class="btn btn-ghost" id="btnCopyCurPw" style="display:none;white-space:nowrap">Kopyala</button></div></div>
+      <div class="field"><label for="pwNew">Yeni Şifre</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="Yeni şifre"></div>
       <div class="field"><label for="pwConfirm">Yeni Şifre (Tekrar)</label><input id="pwConfirm" type="password" autocomplete="new-password"></div>
       <div class="field full"><p class="login-error" id="pwError" role="alert" style="margin:0"></p></div>
     </div></div>
@@ -1933,12 +1933,60 @@ function avColor(id){
   const c=AV_COLORS[idx%AV_COLORS.length];
   return `background:linear-gradient(135deg,${c[1]},${shadeHex(c[1],0.78)})`;
 }
+let HAS_SERVER=false;
+let _saveTimer=null;
+function normalizeLoadedState(p){
+  if(!p||!Array.isArray(p.students))return false;
+  state=Object.assign({records:{},attendance:{},attendancePayments:{},messages:[],announcements:{},lessons:[],charges:[],topicProgress:{},pdfs:{},slots:[],agentDrafts:[],dailyReports:[],quickNotes:[],stickyNotes:[]},p);
+  if(!Array.isArray(state.quickNotes))state.quickNotes=[];
+  state.students.forEach(s=>{delete s.pkg;if(!GRADES.includes(s.grade))s.grade='8. Sınıf (LGS)';if(s.payType==='Paket peşin')s.payType='Ders başı';});
+  state.students.forEach(s=>{const prog=state.topicProgress[s.id];if(!prog)return;const oldL=OLD_CURRICULUM[s.grade]||[],newL=CURRICULUM[s.grade]||[];oldL.forEach((oldT,i)=>{const nt=newL[i];if(nt&&oldT!==nt){if(oldT in prog&&!(nt in prog))prog[nt]=prog[oldT];delete prog[oldT];}});});
+  const validStudentIds=new Set((state.students||[]).filter(s=>s&&s.id).map(s=>s.id));
+  if(Array.isArray(state.slots)){const migrateCap=!state.slotCapMigratedTo2;state.slots.forEach(slot=>{if(!slot)return;if(Array.isArray(slot.bookings))slot.bookings=slot.bookings.filter(b=>validStudentIds.has(b));if(migrateCap&&(Number(slot.capacity)||1)<DEFAULT_SLOT_CAP)slot.capacity=DEFAULT_SLOT_CAP;});if(migrateCap)state.slotCapMigratedTo2=true;}
+  Object.values(state.records||{}).forEach(byArea=>{if(!byArea||typeof byArea!=='object'||Array.isArray(byArea))return;const eskiAnahtar='Gelişim '+'Raporu';if(eskiAnahtar in byArea){const hedef=byArea['Gelişim Notu'];if(!hedef||(Array.isArray(hedef)&&hedef.length===0)){byArea['Gelişim Notu']=byArea[eskiAnahtar];delete byArea[eskiAnahtar];}}});
+  return true;
+}
+async function pushStateToServer(){
+  if(!HAS_SERVER)return;
+  try{
+    await fetch('/api/state',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+  }catch(e){}
+}
+async function pullStateFromServer(){
+  if(!HAS_SERVER)return false;
+  try{
+    const res=await fetch('/api/state',{credentials:'same-origin',cache:'no-store'});
+    if(!res.ok)return false;
+    const data=await res.json();
+    if(data&&data.hasState&&data.state&&normalizeLoadedState(data.state)){
+      try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
+      return true;
+    }
+    return false;
+  }catch(e){return false;}
+}
+async function pullParentPasswordsFromServer(){
+  if(!HAS_SERVER)return;
+  try{
+    const res=await fetch('/api/auth/parent-passwords',{credentials:'same-origin',cache:'no-store'});
+    if(!res.ok)return;
+    const data=await res.json();
+    if(!authStore)authStore={teacherPassword:'',parents:{},students:{}};
+    if(data&&data.parents)authStore.parents=data.parents;
+    if(data&&data.students)authStore.students=data.students;
+    saveAuth();
+  }catch(e){}
+}
 function save(quiet){
+  if(HAS_SERVER){
+    clearTimeout(_saveTimer);
+    _saveTimer=setTimeout(()=>pushStateToServer(),120);
+  }
   try{localStorage.setItem(LS_KEY,JSON.stringify(state));return true;}
   catch(e){if(!quiet)toast('Kayıt yapılamadı: tarayıcı alanı dolmuş olabilir (büyük PDF?). Yedek almayı deneyin.',true);return false;}
 }
 function load(){
-  try{const raw=localStorage.getItem(LS_KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.students)){state=Object.assign({records:{},attendance:{},attendancePayments:{},messages:[],announcements:{},lessons:[],charges:[],topicProgress:{},pdfs:{},slots:[],agentDrafts:[],dailyReports:[],quickNotes:[],stickyNotes:[]},p);if(!Array.isArray(state.quickNotes))state.quickNotes=[];state.students.forEach(s=>{delete s.pkg;if(!GRADES.includes(s.grade))s.grade='8. Sınıf (LGS)';if(s.payType==='Paket peşin')s.payType='Ders başı';});state.students.forEach(s=>{const prog=state.topicProgress[s.id];if(!prog)return;const oldL=OLD_CURRICULUM[s.grade]||[],newL=CURRICULUM[s.grade]||[];oldL.forEach((oldT,i)=>{const nt=newL[i];if(nt&&oldT!==nt){if(oldT in prog&&!(nt in prog))prog[nt]=prog[oldT];delete prog[oldT];}});});const validStudentIds=new Set((state.students||[]).filter(s=>s&&s.id).map(s=>s.id));if(Array.isArray(state.slots)){const migrateCap=!state.slotCapMigratedTo2;state.slots.forEach(slot=>{if(!slot)return;if(Array.isArray(slot.bookings))slot.bookings=slot.bookings.filter(b=>validStudentIds.has(b));if(migrateCap&&(Number(slot.capacity)||1)<DEFAULT_SLOT_CAP)slot.capacity=DEFAULT_SLOT_CAP;});if(migrateCap)state.slotCapMigratedTo2=true;}Object.values(state.records||{}).forEach(byArea=>{if(!byArea||typeof byArea!=='object'||Array.isArray(byArea))return;const eskiAnahtar='Gelişim '+'Raporu';if(eskiAnahtar in byArea){const hedef=byArea['Gelişim Notu'];if(!hedef||(Array.isArray(hedef)&&hedef.length===0)){byArea['Gelişim Notu']=byArea[eskiAnahtar];delete byArea[eskiAnahtar];}}});try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}return true;}}}catch(e){}
+  try{const raw=localStorage.getItem(LS_KEY);if(raw){const p=JSON.parse(raw);if(normalizeLoadedState(p)){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}return true;}}}catch(e){}
   return false;
 }
 function toast(msg,err){
@@ -1989,7 +2037,10 @@ function geriAlToast(mesaj,geriAl){
 /* ================= SEED ================= */
 function seed(){
   const mk=(name,grade,school,parent,phone,price,payType,startOff,goal,notes)=>({id:uid()+Math.random().toString(36).slice(2,5),name,grade,school,parent,parentPhone:phone,price,payType,startDate:offsetISO(startOff),goal,status:'aktif',notes,parentLastSeenAt:0});
+  const eda=mk('Eda Uluyol','8. Sınıf (LGS)','Atatürk Ortaokulu','Uğur Uluyol','0532 510 20 26',750,'Ders başı',-120,'LGS Fen 20/20','Yeni nesil grafik ve deney sorularında çok güçlü; düzenli deneme analizi ile 20/20 hedefliyoruz.');
+  eda.parentPassword='eda2026';
   const students=[
+    eda,
     mk('Elif Kaya','8. Sınıf (LGS)','Atatürk Ortaokulu','Ayşe Kaya','0532 415 22 18',750,'Ders başı',-150,'LGS','Sayısalda işlem pratiği gerekiyor.'),
     mk('Mert Demir','6. Sınıf','Cumhuriyet Ortaokulu','Mehmet Demir','0544 902 11 07',500,'Ders başı',-70,'Okul sınavları','Deneylere meraklı.'),
     mk('Zeynep Arslan','5. Sınıf','İstiklal İlkokulu','Fatma Arslan','0505 338 90 44',450,'Ders başı',-40,'Okul başarısı','Dikkati 25 dk; molalı ilerliyoruz.'),
@@ -1997,7 +2048,30 @@ function seed(){
   ];
   state={students,records:{},attendance:{},attendancePayments:{},messages:[],announcements:{},lessons:[],charges:[],topicProgress:{},pdfs:{},slots:[],agentDrafts:[],dailyReports:[],quickNotes:[]};
   const rec=(sid,area,title,note,off,extra)=>{state.records[sid]||={};state.records[sid][area]||=[];state.records[sid][area].push({id:uid(),title,note,date:Date.now()+off*864e5,parentReadAt:0,...(extra||{})});};
-  const elif=students[0],mert=students[1],zeynep=students[2],deniz=students[3];
+  const elif=students[1],mert=students[2],zeynep=students[3],deniz=students[4];
+  // Eda Uluyol — tüm sekmelerde anlamlı, gerçekçi veriler
+  [[14,4,2,-35],[16,3,1,-28],[17,2,1,-21],[18,1,1,-12],[19,1,0,-3]].forEach(([d,y,b,off],i)=>{
+    const net=Math.round((d-y/3)*10)/10;
+    rec(eda.id,'Performans Analizi',`LGS Fen Denemesi ${i+1}`,`Doğru: ${d} | Yanlış: ${y} | Boş: ${b} | Net: ${net}`,off,{correct:d,wrong:y,blank:b,net});
+  });
+  rec(eda.id,'Ödev','Mevsimler ve İklim Yeni Nesil Testi (35 Soru)','Güneş ışınlarının geliş açısı ve gölge boyu soruları eksiksiz tamamlandı.',-8,{startDate:offsetISO(-11),dueDate:offsetISO(-6),done:true});
+  rec(eda.id,'Ödev','DNA ve Genetik Kod Kazanım Föyü','Nükleotid eşlenme ve çaprazlama problemleri çözüldü.',-4,{startDate:offsetISO(-7),dueDate:offsetISO(-2),done:true});
+  rec(eda.id,'Ödev','Katı ve Sıvı Basıncı Karma Test (30 Soru)','Özdeş küp kesme ve kap çevirme sorularında şekil çizerek çöz, takıldıklarını işaretle.',-1,{startDate:offsetISO(-2),dueDate:offsetISO(3),done:false});
+  rec(eda.id,'Koçluk Notları','Haftalık Çalışma Temposu Gözlemi','Son 5 denemede Fen netin 12,7 → 18,7 bandına düzenli yükseldi.\nSoru köklerini altını çizerek okuma alışkanlığın dikkat hatalarını neredeyse sıfırladı.\nDeneme bitiminde yanlış ve boşları aynı gün 10 dakika incelemeye devam et.',-5,{parentReadAt:Date.now()-4*864e5});
+  rec(eda.id,'Koçluk Notları','Basınç Ünitesi Yeni Nesil Soru Stratejisi','Bu hafta katı ve sıvı basıncında deney düzenekli sorulara odaklanıyoruz.\nBağımsız değişken (bizim değiştirdiğimiz) ile bağımlı değişkeni (sonuçta değişen) soru kenarına kısaca yaz.\nSıvı basıncı grafiklerinde eksen isimlerini (derinlik mi, zaman mı?) soru başında mutlaka daire içine al.\nHedefimiz: Mevcut düzeni koruyup 19-20 net bandına sabitlenmek!',0,{parentReadAt:0});
+  rec(eda.id,'Öğrenme Merkezi ⭐','DNA ve Genetik Kod Altın Özet','DNA çift zincirli sarmal yapıdadır; Adenin (A) karşısına Timin (T), Guanin (G) karşısına Sitozin (S) gelir.\nKromozom > DNA > Gen > Nükleotid (KeDiGeNi) sıralamasını unutma.\nMutasyon genin yapısını değiştirir (kalıtsal olabilir), modifikasyon genin işleyişini değiştirir (kalıtsal değildir).',-6,{parentReadAt:Date.now()-5*864e5});
+  rec(eda.id,'Öğrenme Merkezi ⭐','Katı, Sıvı ve Gaz Basıncı Özet Föyü','Katı Basıncı (P = G / S): Ağırlık ile doğru, temas yüzey alanı ile ters orantılıdır. Düzgün cisimler dikey bölünürse basınç değişmez!\nSıvı Basıncı (P = h · d · g): Yalnızca derinliğe (h) ve yoğunluğa (d) bağlıdır; kabın şekline veya sıvı miktarına bağlı değildir.\nPascal Prensibi: Kapalı kaptaki sıvılar basıncı her yöne aynen iletir (hidrolik frenler, berber koltukları).\nAçık Hava Basıncı: Yukarı çıkıldıkça azalır (Torricelli deneyi · deniz seviyesinde 76 cm Hg).',0,{parentReadAt:0});
+  rec(eda.id,'Gelişim Notu','Aralık Ayı Genel Gelişim Değerlendirmesi','Eda bu ay hem konu hakimiyetinde hem de süre yönetiminde belirgin bir sıçrama yaptı. Özellikle 1. ve 2. ünite kazanımları tam oturdu; 3. ünite Basınç konusunda da yeni nesil deney yorumlama hızı çok iyi ilerliyor.',-3,{});
+  rec(eda.id,'Gelişim Notu','Soru Okuma ve Hata Analizi Notu','Yanlış defteri tutma alışkanlığı sayesinde aynı tip grafik hatasını bir daha tekrarlamıyor. LGS hedefine çok sağlam adımlarla ilerliyor.',-14,{});
+  state.attendance[eda.id]=[];state.attendancePayments[eda.id]=[];
+  for(let d=-38;d<=0;d+=7){state.attendance[eda.id].push(offsetISO(d));if(d+3<=0)state.attendance[eda.id].push(offsetISO(d+3));}
+  state.attendancePayments[eda.id]=state.attendance[eda.id].slice(0,-2);
+  state.charges.push({id:uid(),studentId:eda.id,description:'8. Sınıf LGS Fen Branş Deneme Seti',amount:950,paidAmount:950,dueDate:offsetISO(-5)});
+  state.messages.push({id:uid(),studentId:eda.id,author:'teacher',text:'Merhaba, Eda bu hafta Basınç konusundaki yeni nesil sorularda harika bir performans gösterdi. Son denemede 18,7 nete ulaştı!',createdAt:Date.now()-864e5*3,readByTeacherAt:Date.now()-864e5*3,readByParentAt:Date.now()-864e5*2});
+  state.messages.push({id:uid(),studentId:eda.id,author:'parent',text:'Çok sevindik hocam, evde de düzenli tekrar yapıyor. Emeğinize sağlık!',createdAt:Date.now()-864e5*2,readByTeacherAt:Date.now()-864e5*2,readByParentAt:Date.now()-864e5*2});
+  state.messages.push({id:uid(),studentId:eda.id,author:'teacher',text:'Yeni Basınç özet föyünü ve koçluk notunu panele ekledim. U-Mode üzerinden okuyup puanlarını toplayabilir!',createdAt:Date.now()-36e5*4,readByTeacherAt:Date.now()-36e5*4,readByParentAt:0});
+  state.announcements[eda.id]={text:'Bu hafta sonu 8. Sınıf Fen Branş Denemesi U-Mode üzerinden açılacaktır. Deneme öncesi Öğrenme Merkezi\'ndeki Basınç özet föyünü mutlaka gözden geçirelim!',updatedAt:Date.now()-36e5*5,parentReadAt:0};
+  state.topicProgress[eda.id]={'Mevsimler ve İklim':100,'Yaşamı Kolaylaştıran Kuvvet':100,'Yaşamın Gizemi':75,'Sesin Dünyası':50,'Periyodik Tablo ve Maddenin Etkileşimi':25,'Elektriğin Yolculuğu':0,'Sürdürülebilir Yaşam ve Madde Döngüleri':0};
   // Performans kayıtları (net trendi)
   [[18,2,0,-56],[17,3,0,-49],[19,2,0,-42],[18,3,0,-35],[19,1,0,-28],[20,0,0,-21],[19,2,0,-14],[20,1,0,-7]].forEach(([d,y,b,off],i)=>{
     const net=Math.round((d-y/3)*10)/10;
@@ -2025,6 +2099,7 @@ function seed(){
   // Haftalık ders günleri: öğretmenin tanımladığı boş slotlar + veli seçimleri (varsayılan 2 kişilik kontenjan)
   const slot=(dayIdx,time,bookedBy)=>state.slots.push({id:uid(),dayIdx,time,capacity:DEFAULT_SLOT_CAP,bookings:bookedBy?[bookedBy]:[]});
   state.slotCapMigratedTo2=true;
+  slot(0,'17:00',eda.id);slot(3,'18:30',eda.id);
   slot(1,'17:00',elif.id);slot(3,'17:00',elif.id);
   slot(0,'18:30',mert.id);slot(2,'16:00',zeynep.id);slot(5,'11:00',deniz.id);
   slot(1,'18:30',null);slot(4,'17:00',null);slot(5,'13:00',null);slot(6,'12:00',null);
@@ -2042,11 +2117,12 @@ function seed(){
   // Veli kullanım geçmişi (demo): son girişler ve görüldü işaretleri
   const readTs=Date.now()-864e5;
   Object.values(state.records[elif.id]||{}).flat().forEach(r=>{if(r.date<readTs)r.parentReadAt=readTs;});
+  eda.parentLastSeenAt=Date.now()-864e5;
   elif.parentLastSeenAt=Date.now()-864e5;
   mert.parentLastSeenAt=Date.now()-3*864e5;
   deniz.parentLastSeenAt=Date.now()-8*864e5;
   if(state.announcements[elif.id])state.announcements[elif.id].parentReadAt=readTs;
-  ui.activeStudentId=elif.id;
+  ui.activeStudentId=eda.id;
   save();
 }
 
@@ -3368,7 +3444,7 @@ function openMessages(){
     ui.msgView='list';
     if(!ui.msgStudentId||!studentById(ui.msgStudentId))ui.msgStudentId=s.id;
   }
-  document.getElementById('msgHint').textContent=ui.parentMode?'':'Mesajlar bu cihazda saklanır.';
+  document.getElementById('msgHint').textContent=ui.parentMode?'':(HAS_SERVER?'Mesajlar sunucuda saklanır — veliye anında iletilir.':'Mesajlar bu cihazda saklanır.');
   renderMessages();openModal('msgModal');renderBadges();
 }
 function renderMessages(){
@@ -3620,13 +3696,23 @@ function loadAuth(){
   try{a=JSON.parse(localStorage.getItem(AUTH_KEY));}catch(e){}
   if(!a||typeof a!=='object')a={teacherPassword:'ugur2026',parents:{},students:{}};
   a.parents=a.parents||{};a.students=a.students||{};
-  state.students.forEach(s=>{if(!a.parents[s.id])a.parents[s.id]=demoParentPw(s);if(!a.students[s.id])a.students[s.id]=a.parents[s.id];});
+  state.students.forEach(s=>{
+    if(!a.parents[s.id])a.parents[s.id]=(s.parentPassword&&String(s.parentPassword).trim())||demoParentPw(s);
+    if(!a.students[s.id])a.students[s.id]=a.parents[s.id];
+  });
   authStore=a;saveAuth();return a;
 }
 function saveAuth(){try{if(authStore)localStorage.setItem(AUTH_KEY,JSON.stringify(authStore));}catch(e){}}
 function currentSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY));}catch(e){return null;}}
 function startSession(role,studentId){try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({role,studentId:studentId||null,at:Date.now()}));}catch(e){}}
-function logout(){try{sessionStorage.removeItem(SESSION_KEY);}catch(e){} location.reload();}
+async function logout(){
+  try{sessionStorage.removeItem(SESSION_KEY);}catch(e){}
+  if(HAS_SERVER){
+    try{await pushStateToServer();}catch(e){}
+    try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});}catch(e){}
+  }
+  location.reload();
+}
 function showLoginStep(step,role){
   if(role)loginRole=role;
   const choice=document.getElementById('loginChoice');
@@ -3657,19 +3743,61 @@ document.getElementById('choiceTeacher')?.addEventListener('click',()=>showLogin
 document.getElementById('choiceStudent')?.addEventListener('click',()=>showLoginStep('password','student'));
 document.getElementById('choiceParent')?.addEventListener('click',()=>showLoginStep('password','parent'));
 document.getElementById('loginBack')?.addEventListener('click',()=>showLoginStep('choice'));
-document.getElementById('loginForm').addEventListener('submit',e=>{
+document.getElementById('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  if(!authStore)authStore=loadAuth();
   const pw=document.getElementById('loginPassword').value.trim();
+  const pwLow=pw.toLocaleLowerCase('tr-TR');
   const errEl=document.getElementById('loginError');errEl.textContent='';
   const fail=msg=>{errEl.textContent=msg;const card=document.querySelector('.login-card');card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');const lp=document.getElementById('loginPassword');lp.focus();lp.select();};
+
+  if(HAS_SERVER){
+    try{
+      const res=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:loginRole,password:pw})});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data.ok){fail(data.error||(loginRole==='teacher'?'Şifre hatalı.':'Şifre hatalı. Öğretmeninize danışın.'));return;}
+      const got=await pullStateFromServer();
+      if(data.role==='teacher'){
+        if(!got){if(!load())seed();await pushStateToServer();}
+        if(!ui.activeStudentId||!studentById(ui.activeStudentId))ui.activeStudentId=state.students[0]?.id||null;
+        await pullParentPasswordsFromServer();
+        startSession('teacher');ui.isStudentLogin=false;ui.parentLogin=false;document.body.classList.remove('student-login');document.body.classList.remove('parent-login');hideLoginScreen();document.getElementById('loginPassword').value='';render();showView('dashboard');toast('Tekrar hoş geldiniz!');
+      }else{
+        const sid=data.studentId;
+        if(!got||!studentById(sid)){fail('Öğrenci kaydı sunucuda bulunamadı.');return;}
+        const isStu=data.role==='student';
+        startSession(data.role,sid);hideLoginScreen();document.getElementById('loginPassword').value='';
+        ui.activeStudentId=sid;ui.isStudentLogin=isStu;ui.parentLogin=!isStu;
+        document.body.classList.toggle('student-login',isStu);document.body.classList.toggle('parent-login',!isStu);
+        setParentMode(true,true);
+      }
+      return;
+    }catch(err){fail('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');return;}
+  }
+
+  load();
+  authStore=loadAuth();
   if(loginRole==='teacher'){
     if(pw===authStore.teacherPassword){startSession('teacher');ui.isStudentLogin=false;ui.parentLogin=false;document.body.classList.remove('student-login');document.body.classList.remove('parent-login');hideLoginScreen();document.getElementById('loginPassword').value='';render();showView('dashboard');toast('Tekrar hoş geldiniz!');}
     else fail('Şifre hatalı.');
     return;
   }
-  const pwMap=loginRole==='student'?(authStore.students||{}):authStore.parents;
-  const sid=Object.keys(pwMap).find(id=>pwMap[id]===pw);
+  const matchPw=(val,exact)=>{
+    const v=String(val||'').trim();
+    if(!v)return false;
+    return exact?(v===pw):(v.toLocaleLowerCase('tr-TR')===pwLow);
+  };
+  const findStudentByPw=(exact)=>{
+    const maps=loginRole==='student'
+      ?[authStore.students||{},authStore.parents||{}]
+      :[authStore.parents||{},authStore.students||{}];
+    for(const m of maps){
+      const hit=Object.keys(m).find(id=>studentById(id)&&matchPw(m[id],exact));
+      if(hit)return hit;
+    }
+    const st=state.students.find(s=>matchPw(s.parentPassword,exact));
+    return st?st.id:null;
+  };
+  const sid=findStudentByPw(true)||findStudentByPw(false);
   if(sid&&studentById(sid)){
     const isStu=loginRole==='student';
     startSession(isStu?'student':'parent',sid);hideLoginScreen();document.getElementById('loginPassword').value='';
@@ -3685,28 +3813,57 @@ function openPwModal(){
   const titles={teacher:'Öğretmen Şifresi',parent:'Veli Şifresi',student:'Öğrenci Şifresi'};
   const s=pwTarget.sid?studentById(pwTarget.sid):null;
   document.getElementById('pwModalTitle').textContent=titles[kind]||'Şifre Değiştir';
-  document.getElementById('pwModalSub').textContent=s?(s.name+' — yeni şifreyi belirleyin'+(kind==='teacher'?' (en az 8 karakter)':'')+'.'):('Yeni bir şifre belirleyin'+(kind==='teacher'?' (en az 8 karakter)':'')+'.');
-  document.getElementById('pwCurrentWrap').style.display=kind==='teacher'?'':'none';
-  ['pwCurrent','pwNew','pwConfirm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const pc=document.getElementById('pwCurrent');if(pc){pc.readOnly=false;pc.style.background='';}
+  document.getElementById('pwModalSub').textContent=s?(s.name+' — şifreyi görüntüleyin veya değiştirin'+(kind==='teacher'?' (en az 8 karakter)':'')+'.'):('Yeni bir şifre belirleyin'+(kind==='teacher'?' (en az 8 karakter)':'')+'.');
+  document.getElementById('pwCurrentWrap').style.display='';
+  const curLbl=document.getElementById('pwCurrentLbl');
+  const pc=document.getElementById('pwCurrent');
+  const btnCopyCur=document.getElementById('btnCopyCurPw');
+  const pwNewEl=document.getElementById('pwNew');
+  const pwConfEl=document.getElementById('pwConfirm');
+  ['pwCurrent','pwNew','pwConfirm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  if(kind==='teacher'){
+    if(curLbl)curLbl.textContent='Mevcut Şifre';
+    if(pc){pc.type='password';pc.readOnly=false;pc.style.background='';pc.style.fontWeight='';}
+    if(btnCopyCur)btnCopyCur.style.display='none';
+  }else{
+    const curPw=pwTarget.currentPw||'';
+    if(curLbl)curLbl.textContent='Mevcut (Kayıtlı) Şifre';
+    if(pc){pc.type='text';pc.value=curPw;pc.readOnly=true;pc.style.background='var(--bg-soft, #F1F5F9)';pc.style.fontWeight='800';}
+    if(btnCopyCur)btnCopyCur.style.display=curPw?'':'none';
+  }
+  if(pwNewEl){
+    pwNewEl.type=kind==='teacher'?'password':'text';
+    pwNewEl.placeholder=kind==='teacher'?'En az 8 karakter':'Yeni şifreyi yazın';
+  }
+  if(pwConfEl){
+    pwConfEl.type=kind==='teacher'?'password':'text';
+    pwConfEl.placeholder=kind==='teacher'?'':'Yeni şifreyi tekrar yazın';
+  }
   const er=document.getElementById('pwError');if(er)er.textContent='';
   openModal('pwModal');
   setTimeout(()=>{const f=document.getElementById(kind==='teacher'?'pwCurrent':'pwNew');if(f)f.focus();},60);
 }
-function parentPwPrompt(sid){
+document.getElementById('btnCopyCurPw')?.addEventListener('click',()=>{
+  const val=document.getElementById('pwCurrent')?.value||'';
+  if(!val)return;
+  if(navigator.clipboard)navigator.clipboard.writeText(val).then(()=>toast('Mevcut şifre kopyalandı: '+val)).catch(()=>{});
+});
+async function parentPwPrompt(sid){
+  if(HAS_SERVER)await pullParentPasswordsFromServer();
   if(!authStore)authStore=loadAuth();
   const s=studentById(sid);if(!s)return;
-  // Default parent password: slug(name)+"123"
   const slug=String(s.name||'veli').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü]/g,'');
   const defaultPw=(slug||'veli')+'123';
-  pwTarget={kind:'parent',sid:sid,defaultPw:defaultPw};openPwModal();
-  const sub=document.getElementById('pwModalSub');const storedPw=((authStore.parents||{})[sid])||'';if(sub)sub.textContent+=' '+((storedPw&&storedPw!==defaultPw)?('Güncel veli şifresi: '+storedPw):('Varsayılan veli şifresi: '+defaultPw))+' — veliye iletin.';
+  const storedPw=((authStore.parents||{})[sid])||s.parentPassword||defaultPw;
+  pwTarget={kind:'parent',sid:sid,defaultPw:defaultPw,currentPw:storedPw};openPwModal();
 }
-function studentPwPrompt(sid){
+async function studentPwPrompt(sid){
+  if(HAS_SERVER)await pullParentPasswordsFromServer();
   if(!authStore)authStore=loadAuth();
   authStore.students=authStore.students||{};
   const s=studentById(sid);if(!s)return;
-  if(!authStore.students[sid])authStore.students[sid]=authStore.parents[sid]||demoParentPw(s);
-  pwTarget={kind:'student',sid:sid};openPwModal();
+  const storedPw=authStore.students[sid]||(authStore.parents||{})[sid]||s.parentPassword||demoParentPw(s);
+  pwTarget={kind:'student',sid:sid,currentPw:storedPw};openPwModal();
 }
 document.getElementById('btnLogout')?.addEventListener('click',logout);
 document.getElementById('btnLogoutTop')?.addEventListener('click',logout);
@@ -3714,7 +3871,7 @@ document.getElementById('btnChangeTeacherPw')?.addEventListener('click',()=>{
   if(!authStore)authStore=loadAuth();
   pwTarget={kind:'teacher',sid:null};openPwModal();
 });
-document.getElementById('pwForm')?.addEventListener('submit',e=>{
+document.getElementById('pwForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!authStore)authStore=loadAuth();
   const err=document.getElementById('pwError');
@@ -3726,24 +3883,78 @@ document.getElementById('pwForm')?.addEventListener('submit',e=>{
   if(nw!==cf)return fail('Şifreler birbirine uymuyor.');
   if(pwTarget.kind==='teacher'){
     const cur=document.getElementById('pwCurrent').value.trim();
-    if(cur!==authStore.teacherPassword)return fail('Mevcut şifre hatalı.');
+    if(HAS_SERVER){
+      try{
+        const res=await fetch('/api/auth/teacher-password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cur,newPassword:nw})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok)return fail(data.error||'Şifre güncellenemedi.');
+      }catch(e){return fail('Sunucuya bağlanılamadı.');}
+    }else if(cur!==authStore.teacherPassword){
+      return fail('Mevcut şifre hatalı.');
+    }
     authStore.teacherPassword=nw;saveAuth();closeModals();toast('Öğretmen şifresi güncellendi');
   }else{
-    const map=pwTarget.kind==='parent'?authStore.parents:(authStore.students=authStore.students||{});
-    map[pwTarget.sid]=nw;saveAuth();closeModals();toast((pwTarget.kind==='parent'?'Veli':'Öğrenci')+' şifresi güncellendi');
+    if(HAS_SERVER){
+      try{
+        await pushStateToServer();
+        const res=await fetch('/api/auth/parent-password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId:pwTarget.sid,newPassword:nw})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok)return fail(data.error||'Veli şifresi sunucuya kaydedilemedi.');
+      }catch(e){return fail('Sunucuya bağlanılamadı.');}
+    }
+    authStore.parents=authStore.parents||{};
+    authStore.students=authStore.students||{};
+    authStore.parents[pwTarget.sid]=nw;
+    authStore.students[pwTarget.sid]=nw;
+    const stObj=studentById(pwTarget.sid);
+    if(stObj){stObj.parentPassword=nw;save(true);}
+    saveAuth();closeModals();toast((pwTarget.kind==='parent'?'Veli':'Öğrenci')+' şifresi güncellendi: '+nw);
   }
 });
 
 /* ================= BAŞLANGIÇ ================= */
-(function init(){
+(async function init(){
   document.getElementById('filterGrade').innerHTML='<option value="">Tüm Sınıflar</option>'+GRADES.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+  const loginLogo=document.getElementById('loginLogo');const brandLogo=document.querySelector('.brand-logo img');
+  if(loginLogo&&brandLogo)loginLogo.src=brandLogo.src;
+  const topbarLogo=document.getElementById('topbarLogo');if(topbarLogo&&brandLogo)topbarLogo.src=brandLogo.src;
+
+  if(location.protocol==='http:'||location.protocol==='https:'){
+    try{
+      const hr=await fetch('/api/health',{cache:'no-store'});
+      if(hr.ok){const hd=await hr.json().catch(()=>({}));if(hd&&hd.ok)HAS_SERVER=true;}
+    }catch(e){}
+  }
+
+  if(HAS_SERVER){
+    try{
+      const meRes=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+      const me=meRes.ok?await meRes.json():{authenticated:false};
+      if(me&&me.authenticated){
+        const got=await pullStateFromServer();
+        if(me.role==='teacher'){
+          if(!got){if(!load())seed();await pushStateToServer();}
+          if(!ui.activeStudentId||!studentById(ui.activeStudentId))ui.activeStudentId=state.students[0]?.id||null;
+          await pullParentPasswordsFromServer();
+          hideLoginScreen();render();moveNavIndicator();setTimeout(moveNavIndicator,350);
+          return;
+        }
+        if(got&&me.studentId&&studentById(me.studentId)){
+          ui.activeStudentId=me.studentId;ui.isStudentLogin=me.role==='student';ui.parentLogin=me.role==='parent';
+          document.body.classList.toggle('student-login',ui.isStudentLogin);document.body.classList.toggle('parent-login',ui.parentLogin);
+          hideLoginScreen();setParentMode(true,true);setTimeout(moveNavIndicator,350);
+          return;
+        }
+      }
+    }catch(e){}
+    showLoginScreen();
+    return;
+  }
+
   if(!load()){seed();freshSeedData=true;}
   if(!ui.activeStudentId)ui.activeStudentId=state.students[0]?.id||null;
   if(!studentById(ui.activeStudentId))ui.activeStudentId=state.students[0]?.id||null;
   authStore=loadAuth();
-  const loginLogo=document.getElementById('loginLogo');const brandLogo=document.querySelector('.brand-logo img');
-  if(loginLogo&&brandLogo)loginLogo.src=brandLogo.src;
-  const topbarLogo=document.getElementById('topbarLogo');if(topbarLogo&&brandLogo)topbarLogo.src=brandLogo.src;
   const sess=currentSession();
   if(sess&&(sess.role==='parent'||sess.role==='student')&&studentById(sess.studentId)){ui.activeStudentId=sess.studentId;ui.isStudentLogin=sess.role==='student';ui.parentLogin=sess.role==='parent';document.body.classList.toggle('student-login',ui.isStudentLogin);document.body.classList.toggle('parent-login',ui.parentLogin);hideLoginScreen();setParentMode(true,true);setTimeout(moveNavIndicator,350);}
   else if(sess&&sess.role==='teacher'){hideLoginScreen();render();moveNavIndicator();setTimeout(moveNavIndicator,350);}

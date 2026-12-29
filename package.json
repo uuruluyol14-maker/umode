@@ -1,0 +1,13 @@
+{
+  "name": "unote-umode-panel",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "U-Note & U-Mode — Fen Bilimleri Öğretmen, Veli & Öğrenci Paneli (Node.js Zero-Dependency Render Server)",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

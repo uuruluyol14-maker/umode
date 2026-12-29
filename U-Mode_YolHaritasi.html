@@ -2009,6 +2009,138 @@ let rewardPool = [
   'Derste özel kahve / sıcak çikolata & tatlı ikramı',
   'Favori kalem / defter kırtasiye hediyesi'
 ];
+let UMODE_HAS_SERVER = false;
+let _umodeCfgTimer = null;
+let _serverStudentMeta = {};
+let _serverTimeOffsetMs = 0;
+
+function serverNowMs() { return Date.now() + _serverTimeOffsetMs; }
+
+function buildStudentMetaPayload() {
+  const out = {};
+  students.forEach(st => {
+    out[st.id] = {
+      avatarId: st.avatarId,
+      monthlyPointGoal: st.monthlyPointGoal,
+      prevMonthPoints: st.prevMonthPoints,
+      vaultOpened: Boolean(st.vaultOpened),
+      vaultForceReady: Boolean(st.vaultForceReady),
+      selectedPoolIdx: st.selectedPoolIdx,
+      bonuses: st.bonuses || { top10Rank: false, schoolExam95: false },
+      timedExam: st.timedExam ? {
+        status: st.timedExam.status,
+        answers: st.timedExam.answers,
+        result: st.timedExam.result,
+        elapsedSec: st.timedExam.elapsedSec
+      } : null
+    };
+  });
+  return out;
+}
+
+function pushUModeConfigToServer() {
+  if (!UMODE_HAS_SERVER || ui.role !== 'teacher') return;
+  clearTimeout(_umodeCfgTimer);
+  _umodeCfgTimer = setTimeout(async () => {
+    try {
+      await fetch('/api/umode/config', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          uModeEnabled,
+          examWeekX2,
+          rewardMode,
+          rewardPool,
+          sharedMonthlyReward,
+          gradeExams,
+          studentMeta: buildStudentMetaPayload()
+        })
+      });
+    } catch {}
+  }, 140);
+}
+
+async function pushStudentStateToServer(s) {
+  if (!UMODE_HAS_SERVER || !s) return;
+  try {
+    await fetch('/api/umode/student-state', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        studentId: s.id,
+        avatarId: s.avatarId,
+        vaultOpened: Boolean(s.vaultOpened),
+        selectedPoolIdx: s.selectedPoolIdx
+      })
+    });
+  } catch {}
+}
+
+function applyServerMetaToStudents() {
+  students.forEach(st => {
+    const m = _serverStudentMeta[st.id];
+    if (!m || typeof m !== 'object') return;
+    if (m.avatarId) st.avatarId = m.avatarId;
+    if (Number(m.monthlyPointGoal) >= 400) st.monthlyPointGoal = Number(m.monthlyPointGoal);
+    if (typeof m.prevMonthPoints === 'number') st.prevMonthPoints = m.prevMonthPoints;
+    if (typeof m.vaultOpened === 'boolean') st.vaultOpened = m.vaultOpened;
+    if (typeof m.vaultForceReady === 'boolean') st.vaultForceReady = m.vaultForceReady;
+    if (typeof m.selectedPoolIdx === 'number') st.selectedPoolIdx = m.selectedPoolIdx;
+    if (m.bonuses && typeof m.bonuses === 'object') st.bonuses = { ...st.bonuses, ...m.bonuses };
+    if (m.timedExam && typeof m.timedExam === 'object') {
+      const ge = getGradeExam(st.grade);
+      st.timedExam.status = m.timedExam.status || 'idle';
+      st.timedExam.answers = Array.isArray(m.timedExam.answers) && m.timedExam.answers.length === 20 ? m.timedExam.answers : Array(20).fill('');
+      st.timedExam.result = m.timedExam.result || null;
+      st.timedExam.elapsedSec = Number(m.timedExam.elapsedSec) || 0;
+      st.timedExam.title = ge.title;
+      st.timedExam.answerKey = [...ge.answerKey];
+    }
+  });
+}
+
+async function syncUModeFromServer() {
+  if (!UMODE_HAS_SERVER) return;
+  try {
+    const res = await fetch('/api/umode/config', { credentials: 'same-origin', cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data.serverTime === 'number') _serverTimeOffsetMs = data.serverTime - Date.now();
+    if (typeof data.uModeEnabled === 'boolean') uModeEnabled = data.uModeEnabled;
+    if (typeof data.examWeekX2 === 'boolean') examWeekX2 = data.examWeekX2;
+    if (data.rewardMode === 'pool' || data.rewardMode === 'surprise') rewardMode = data.rewardMode;
+    if (Array.isArray(data.rewardPool) && data.rewardPool.length === 3) rewardPool = data.rewardPool.map(x => String(x || ''));
+    if (typeof data.sharedMonthlyReward === 'string' && data.sharedMonthlyReward.trim()) sharedMonthlyReward = data.sharedMonthlyReward;
+    if (data.gradeExams && typeof data.gradeExams === 'object') {
+      GRADE_LEVELS.forEach(g => {
+        const inc = data.gradeExams[g.key];
+        if (!inc || typeof inc !== 'object') return;
+        const ge = getGradeExam(g.key);
+        if (typeof inc.title === 'string' && inc.title.trim()) ge.title = inc.title.trim();
+        if (Array.isArray(inc.answerKey) && inc.answerKey.length === 20) ge.answerKey = inc.answerKey.slice(0, 20);
+        if (inc.schedule) ge.schedule = normalizeSchedule(inc.schedule);
+        if (inc.pdf && inc.pdf.filename) {
+          const pdfUrl = `/api/umode/pdf/${g.key}?v=${inc.pdf.updatedAt || 1}`;
+          const prev = gradePdfs[g.key];
+          if (!prev || prev.url !== pdfUrl) {
+            gradePdfs[g.key] = { url: pdfUrl, name: inc.pdf.filename, bytes: null, pageCount: 0, remote: true };
+          }
+        } else if (gradePdfs[g.key] && gradePdfs[g.key].remote) {
+          delete gradePdfs[g.key];
+        }
+      });
+    }
+    if (data.studentMeta && typeof data.studentMeta === 'object') {
+      _serverStudentMeta = data.studentMeta;
+      applyServerMetaToStudents();
+    }
+    syncAllGradeExamsToStudents();
+    render();
+  } catch {}
+}
+
 function saveRewardCfg() {
   try {
     localStorage.setItem('umode_reward_cfg_v1', JSON.stringify({
@@ -2017,6 +2149,7 @@ function saveRewardCfg() {
       secret: sharedMonthlyReward
     }));
   } catch {}
+  pushUModeConfigToServer();
 }
 try {
   const rc = JSON.parse(localStorage.getItem('umode_reward_cfg_v1') || 'null');
@@ -2109,7 +2242,7 @@ function fmtWeekdaysTR(days) {
   if (ordered.length === 5 && !ordered.includes(6) && !ordered.includes(0)) return 'Hafta içi';
   return ordered.map(d => WEEKDAY_SHORT[d]).join(', ');
 }
-function getExamWindowState(gExam, nowMs = Date.now()) {
+function getExamWindowState(gExam, nowMs = serverNowMs()) {
   const sc = normalizeSchedule(gExam && gExam.schedule);
   if (!sc.enabled) {
     return { enabled: false, open: true, state: 'always', rangeText: 'Her zaman açık', schedule: sc };
@@ -2146,6 +2279,7 @@ function getExamWindowState(gExam, nowMs = Date.now()) {
 }
 function saveGradeExams() {
   try { localStorage.setItem('umode_grade_exams_v1', JSON.stringify(gradeExams)); } catch {}
+  pushUModeConfigToServer();
 }
 const gradePdfs = {}; // { '8': { url, name, bytes, pageCount }, ... }
 function getGradePdf(gk) { return gradePdfs[gradeKeyOf(gk)] || null; }
@@ -2657,30 +2791,64 @@ function getTimedExamRemainingSec(s) {
   return Math.max(0, te.limitMin * 60 - elapsed);
 }
 function fmtClock(sec) { return `${pad2(Math.floor(sec / 60))}:${pad2(sec % 60)}`; }
-function gradeKarmaExam(s, isDemo = false) {
+async function gradeKarmaExam(s, isDemo = false) {
   const te = s.timedExam;
   const gExam = getGradeExam(s.grade);
   te.title = gExam.title;
-  te.answerKey = [...gExam.answerKey];
-  const key = gExam.answerKey;
   const wasReady = compute(s).vaultReady;
   let elapsed = te.elapsedSec;
   if (te.status === 'running' && te.startedAt) elapsed += Math.floor((Date.now() - te.startedAt) / 1000);
   te.elapsedSec = elapsed; te.startedAt = 0;
 
-  let correct = 0, wrong = 0, blank = 0;
-  for (let i = 0; i < 20; i++) {
-    const a = te.answers[i];
-    if (!a) blank++;
-    else if (a === key[i]) correct++;
-    else wrong++;
-  }
-  const net = Math.round((correct - wrong / 3) * 10) / 10;
   const minutes = isDemo ? 25 : Math.max(1, Math.min(te.limitMin, Math.round(elapsed / 60)));
-  const suspicious = !isDemo && (te.tabLeaves >= 2 || (elapsed < 120 && correct + wrong >= 15));
-  te.result = { correct, wrong, blank, net, minutes, suspicious };
+  let correct = 0, wrong = 0, blank = 0, net = 0;
+  let suspicious = !isDemo && (te.tabLeaves >= 2 || (elapsed < 120 && te.answers.filter(Boolean).length >= 15));
+
+  if (UMODE_HAS_SERVER) {
+    try {
+      const res = await fetch('/api/umode/grade-exam', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: s.id,
+          grade: s.grade,
+          answers: te.answers,
+          minutes,
+          elapsedSec: elapsed,
+          suspicious
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.result) {
+          te.result = data.result;
+          te.status = data.status || 'approved';
+          if (Array.isArray(data.answerKey) && data.answerKey.length === 20) {
+            te.answerKey = data.answerKey;
+            gExam.answerKey = [...data.answerKey];
+          }
+          correct = data.result.correct; wrong = data.result.wrong; blank = data.result.blank; net = data.result.net;
+          suspicious = Boolean(data.result.suspicious);
+        }
+      }
+    } catch {}
+  }
+
+  if (!te.result) {
+    te.answerKey = [...gExam.answerKey];
+    const key = gExam.answerKey;
+    for (let i = 0; i < 20; i++) {
+      const a = te.answers[i];
+      if (!a) blank++;
+      else if (a === key[i]) correct++;
+      else wrong++;
+    }
+    net = Math.round((correct - wrong / 3) * 10) / 10;
+    te.result = { correct, wrong, blank, net, minutes, suspicious };
+    te.status = suspicious ? 'pending' : 'approved';
+  }
   te.verifyQ = Math.floor(Math.random() * 20) + 1;
-  te.status = suspicious ? 'pending' : 'approved';
   if (te.status === 'approved') {
     notifyParent({
       type: 'UMODE_EVENT', action: 'exam_finished', studentId: s.id,
@@ -3397,6 +3565,7 @@ function renderRoadmapView(s, g) {
     const picked = btn.dataset.pickChar;
     s.avatarId = picked;
     saveStudentChar(s.id, picked);
+    pushStudentStateToServer(s);
     const ch = CHARACTERS.find(c => c.id === picked);
     render();
     toast(`${s.firstName} için ${ch ? ch.worldName : 'yeni'} arka planı seçildi!`);
@@ -3429,6 +3598,7 @@ function renderRoadmapView(s, g) {
         s.selectedPoolIdx = idx;
         s.vaultOpened = true;
         scratchSession.key = '';
+        pushStudentStateToServer(s);
         render();
         spawnConfettiBurst(92, 55);
         toast(`Harika seçim! "${rewardPool[idx] || 'Ödülün'}" artık senin!`);
@@ -3448,7 +3618,7 @@ function renderRoadmapView(s, g) {
     const hint = document.getElementById('scratchHint');
     const finish = () => {
       if (s.vaultOpened) return;
-      s.vaultOpened = true; scratchSession.key = ''; render();
+      s.vaultOpened = true; scratchSession.key = ''; pushStudentStateToServer(s); render();
       toast('Yaşasın! Bu ayın sürpriz ödülünü açtın!');
     };
     requestAnimationFrame(() => {
@@ -3521,6 +3691,9 @@ async function loadAllPdfsFromDB() {
 }
 async function deletePdfFromDB(gk) {
   const k = gradeKeyOf(gk);
+  if (UMODE_HAS_SERVER && ui.role === 'teacher') {
+    try { await fetch(`/api/umode/pdf/${k}`, { method: 'DELETE', credentials: 'same-origin' }); } catch {}
+  }
   try {
     const db = await openPdfDB();
     await new Promise((res, rej) => {
@@ -3529,7 +3702,7 @@ async function deletePdfFromDB(gk) {
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
   } catch {}
-  if (gradePdfs[k] && gradePdfs[k].url) URL.revokeObjectURL(gradePdfs[k].url);
+  if (gradePdfs[k] && gradePdfs[k].url && !gradePdfs[k].remote) URL.revokeObjectURL(gradePdfs[k].url);
   delete gradePdfs[k];
   pdfZoom = 1.0;
   render();
@@ -3548,17 +3721,39 @@ function openPdfPicker(targetGk) {
   inp.onchange = async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    if (gradePdfs[k] && gradePdfs[k].url) URL.revokeObjectURL(gradePdfs[k].url);
-    const url = URL.createObjectURL(file);
+    if (gradePdfs[k] && gradePdfs[k].url && !gradePdfs[k].remote) URL.revokeObjectURL(gradePdfs[k].url);
     let bytes = null;
     try {
       const buf = await file.arrayBuffer();
       bytes = new Uint8Array(buf);
+      if (UMODE_HAS_SERVER) {
+        const upRes = await fetch(`/api/umode/pdf/${k}?name=${encodeURIComponent(file.name)}`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/pdf' },
+          body: bytes
+        });
+        if (upRes.ok) {
+          const meta = await upRes.json();
+          gradePdfs[k] = {
+            url: `/api/umode/pdf/${k}?v=${meta.updatedAt || Date.now()}`,
+            name: meta.filename || file.name,
+            bytes,
+            pageCount: 0,
+            remote: true
+          };
+          pdfZoom = 1.0;
+          render();
+          toast(`${gradeLabelOf(k)} için ${file.name} sunucuya yüklendi!`);
+          return;
+        }
+      }
       await savePdfToDB(k, file.name, bytes);
     } catch {
       bytes = null;
     }
-    gradePdfs[k] = { url, name: file.name, bytes, pageCount: 0 };
+    const url = URL.createObjectURL(file);
+    gradePdfs[k] = { url, name: file.name, bytes, pageCount: 0, remote: false };
     pdfZoom = 1.0;
     render();
     toast(`${gradeLabelOf(k)} için ${file.name} kalıcı olarak yüklendi!`);
@@ -3576,6 +3771,20 @@ async function renderPdfCanvasPages(gk) {
   if (!wrap || !stack || !pdfEntry || !pdfEntry.url) return;
 
   const myToken = ++pdfRenderToken;
+
+  if (!pdfEntry.bytes && pdfEntry.remote && UMODE_HAS_SERVER) {
+    try {
+      const res = await fetch(pdfEntry.url, { credentials: 'same-origin', cache: 'no-store' });
+      if (myToken !== pdfRenderToken) return;
+      if (res.status === 403) {
+        syncUModeFromServer();
+        return;
+      }
+      if (res.ok) {
+        pdfEntry.bytes = new Uint8Array(await res.arrayBuffer());
+      }
+    } catch {}
+  }
 
   if (!pdfEntry.bytes || typeof window.pdfjsLib === 'undefined') {
     if (loading) loading.remove();
@@ -4419,22 +4628,24 @@ document.getElementById('secretRewardInput').addEventListener('input', e => {
 document.getElementById('btnUnlockGift').addEventListener('click', () => {
   const s = activeStudent();
   s.vaultForceReady = true; s.vaultOpened = false; scratchSession.key = '';
+  pushUModeConfigToServer();
   render(); toast(rewardMode === 'pool' ? 'Ödül seçimi açıldı! Öğrenci 3 ödülden birini seçebilir.' : 'Kazı-kazan açıldı! Hemen kazıyabilirsin');
 });
 document.getElementById('btnRelockGift').addEventListener('click', () => {
   const s = activeStudent();
   s.vaultForceReady = false; s.vaultOpened = false; s.selectedPoolIdx = undefined; scratchSession.key = '';
+  pushUModeConfigToServer();
   render(); toast('Ödül kutusu tekrar kilitlendi');
 });
 document.getElementById('btnToggleX2').addEventListener('click', () => {
-  examWeekX2 = !examWeekX2; render();
+  examWeekX2 = !examWeekX2; pushUModeConfigToServer(); render();
   toast(examWeekX2 ? '2x Puan Haftası açıldı!' : '2x Puan Haftası kapatıldı');
 });
 document.getElementById('btnToggleTop10').addEventListener('click', () => {
-  const s = activeStudent(); s.bonuses.top10Rank = !s.bonuses.top10Rank; render();
+  const s = activeStudent(); s.bonuses.top10Rank = !s.bonuses.top10Rank; pushUModeConfigToServer(); render();
 });
 document.getElementById('btnToggleSchool95').addEventListener('click', () => {
-  const s = activeStudent(); s.bonuses.schoolExam95 = !s.bonuses.schoolExam95; render();
+  const s = activeStudent(); s.bonuses.schoolExam95 = !s.bonuses.schoolExam95; pushUModeConfigToServer(); render();
 });
 
 document.querySelectorAll('[data-exam-grade]').forEach(btn => btn.addEventListener('click', () => {
@@ -4528,6 +4739,7 @@ document.getElementById('btnSchedNow45').addEventListener('click', () => {
 document.querySelectorAll('[data-goal]').forEach(btn => btn.addEventListener('click', () => {
   const s = activeStudent();
   s.monthlyPointGoal = Number(btn.dataset.goal);
+  pushUModeConfigToServer();
   render();
   toast(`${s.firstName} için aylık hedef ${s.monthlyPointGoal} puan yapıldı`);
 }));
@@ -4562,6 +4774,7 @@ document.getElementById('btnApproveExam').addEventListener('click', () => {
     });
   }
   render();
+  pushUModeConfigToServer();
   toast('Deneme onaylandı · +45 puan eklendi!');
 });
 document.getElementById('btnResetExamDrawer').addEventListener('click', () => {
@@ -4569,6 +4782,7 @@ document.getElementById('btnResetExamDrawer').addEventListener('click', () => {
   s.timedExam.status = 'idle'; s.timedExam.elapsedSec = 0; s.timedExam.startedAt = 0;
   s.timedExam.tabLeaves = 0; s.timedExam.answers = Array(20).fill(''); s.timedExam.result = null; s.timedExam.verifyQ = null;
   ui.mobileQIdx = 0;
+  pushUModeConfigToServer();
   render();
 });
 document.getElementById('btnAddAtt').addEventListener('click', () => {
@@ -4681,15 +4895,33 @@ window.addEventListener('message', e => {
     ui.examEditGrade = nextGrade;
   }
 
+  if (UMODE_HAS_SERVER) applyServerMetaToStudents();
+
   // Avoid rebuilding PDF canvases unnecessarily if nothing changed on exam tab
   const activePdf = getGradePdf(nextGrade);
   const keepPdf = ui.tab === 'exam' && Boolean(activePdf && activePdf.url) && prevRole === ui.role && prevSid === ui.studentId && prevGrade === nextGrade;
   if (!keepPdf) render();
+  if (UMODE_HAS_SERVER) syncUModeFromServer();
 });
 
 render();
-loadAllPdfsFromDB();
-notifyParent({ type: 'UMODE_READY' });
+(async function initUModeStorage() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    try {
+      const hr = await fetch('/api/health', { cache: 'no-store' });
+      if (hr.ok) {
+        const hd = await hr.json().catch(() => ({}));
+        if (hd && hd.ok) UMODE_HAS_SERVER = true;
+      }
+    } catch {}
+  }
+  if (UMODE_HAS_SERVER) {
+    await syncUModeFromServer();
+  } else {
+    await loadAllPdfsFromDB();
+  }
+  notifyParent({ type: 'UMODE_READY' });
+})();
 </script>
 </body>
 </html>
