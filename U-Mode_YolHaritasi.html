@@ -757,6 +757,30 @@ body.is-exam-tab .shell{max-width:min(1560px, 97vw);padding:14px 18px 36px}
 .bonus-mini.is-earned .bonus-mini-pts{background:var(--emerald-tint);color:var(--emerald-dark)}
 .bonus-mini.is-x2.is-earned .bonus-mini-pts{background:rgba(194,97,12,.16);color:var(--amber)}
 
+/* ================= HOW TO EARN POINTS GUIDE ================= */
+.guide-card{margin-top:16px}
+.guide-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.guide-col-title{
+  font-size:12.5px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.guide-col-title span:last-child{color:var(--blue);text-transform:none;letter-spacing:0}
+.guide-col-title.is-bonus span:last-child{color:var(--amber)}
+.guide-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.guide-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;border-radius:12px;
+  background:var(--surface-tint);border:1.5px solid var(--line);
+}
+.guide-item.is-bonus{background:rgba(245,158,11,.055);border-color:rgba(245,158,11,.22)}
+.guide-name{font-size:13px;font-weight:800;color:var(--ink);line-height:1.2}
+.guide-sub{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;line-height:1.25}
+.guide-pts{
+  font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;
+  background:var(--blue-tint);color:var(--blue-dark);white-space:nowrap;flex-shrink:0;
+}
+.guide-item.is-bonus .guide-pts{background:var(--amber-tint);color:var(--amber)}
+
 /* ================= VIEW 2: DENEME ÇÖZ (LARGE READABLE PDF + SLEEK OPTİK) ================= */
 .exam-top{
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -839,6 +863,39 @@ body.is-embedded #btnExitTeacher{display:none !important}
 .pdf-empty-ic svg{width:24px;height:24px}
 .pdf-empty-title{font-size:15.5px;font-weight:800;color:var(--ink)}
 .pdf-empty-sub{font-size:13.5px;font-weight:600;color:var(--muted);max-width:340px;line-height:1.5}
+.pdf-locked-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:999px;margin-top:4px;
+  background:var(--amber-tint);border:1.5px solid rgba(194,97,12,.28);
+  color:var(--amber);font-size:13px;font-weight:800;white-space:nowrap;
+}
+.pdf-locked-pill svg{width:15px;height:15px;flex-shrink:0}
+.pdf-countdown{
+  font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--blue);
+  padding:8px 18px;border-radius:13px;background:var(--blue-tint);
+  border:1.5px solid rgba(11,110,253,.20);margin-top:4px;
+}
+.sched-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+.sched-field{display:flex;flex-direction:column;gap:3px}
+.sched-field label{font-size:11px;font-weight:750;color:var(--muted)}
+.weekday-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
+.wday-btn{
+  min-height:34px;padding:4px 2px;border-radius:9px;
+  border:1.5px solid var(--line-strong);background:var(--surface);
+  font-size:11.5px;font-weight:800;color:var(--muted);
+  display:grid;place-items:center;
+  transition:background 130ms ease,color 130ms ease,border-color 130ms ease;
+}
+.wday-btn:hover{border-color:var(--blue);color:var(--blue)}
+.wday-btn.is-on{background:var(--blue);border-color:var(--blue-dark);color:#FFFFFF}
+.sched-banner{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;
+  background:var(--amber-tint);color:var(--amber);border:1px solid rgba(194,97,12,.24);
+  white-space:nowrap;
+}
+.sched-banner svg{width:13px;height:13px;flex-shrink:0}
+.sched-banner.is-open{background:var(--emerald-tint);color:var(--emerald-dark);border-color:rgba(13,148,104,.24)}
 
 .optik-pane{
   background:var(--surface);border:2px solid var(--line);border-radius:var(--r-xl);
@@ -1095,7 +1152,7 @@ body.is-teacher-mode .student-only{display:none !important}
   .topbar{grid-template-columns:1fr auto;gap:10px}
   .nav-tabs{grid-column:1 / -1;order:3;justify-self:stretch;justify-content:space-between}
   .nav-tab{flex:1;justify-content:center}
-  .main-grid,.exam-split,.growth-grid{grid-template-columns:1fr}
+  .main-grid,.exam-split,.growth-grid,.guide-cols{grid-template-columns:1fr}
   .optik-pane,#btnToggleWidePdf{display:none}
   .pdf-pane{min-height:auto;overflow:visible}
   .pdf-pages-wrap{max-height:none;overflow-y:visible;overflow-x:auto;padding:10px 8px}
@@ -1224,7 +1281,7 @@ body.is-teacher-mode .student-only{display:none !important}
   .rm-stop-cap{font-size:9.5px;padding:1px 5px}
   .mission-item{flex-direction:column;align-items:stretch;gap:10px}
   .mission-right{width:100%;justify-content:space-between;padding-top:10px;border-top:1.5px solid var(--line)}
-  .week-grid,.pr-grid,.off-stats{grid-template-columns:1fr}
+  .week-grid,.pr-grid,.off-stats,.guide-list{grid-template-columns:1fr}
   .heat-grid{grid-template-columns:repeat(3,1fr)}
   .optik-grid{grid-template-columns:1fr}
 }
@@ -1399,6 +1456,35 @@ body.is-teacher-mode .student-only{display:none !important}
         </div>
         <input class="inline-input" id="bulkKeyInput" maxlength="20" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.12em;font-weight:800" placeholder="20 şık yapıştır (örn: BACDCABD...)">
         <div class="key-editor-grid" id="keyEditorGrid"></div>
+      </div>
+
+      <div class="sim-group">
+        <h3><span>Gün &amp; Saat Kilidi (Kopya Koruması)</span><span id="examSchedStateLbl">Her Zaman Açık</span></h3>
+        <div class="preset-row" style="margin-bottom:8px">
+          <button type="button" class="btn btn-sm" id="btnToggleExamLock">Saat Kilidi: Kapalı</button>
+          <button type="button" class="btn btn-sm" id="btnSchedNow45">Şimdi +45 dk Aç</button>
+        </div>
+        <div class="weekday-row" id="weekdayRow">
+          <button type="button" class="wday-btn" data-wday="1">Pzt</button>
+          <button type="button" class="wday-btn" data-wday="2">Sal</button>
+          <button type="button" class="wday-btn" data-wday="3">Çar</button>
+          <button type="button" class="wday-btn" data-wday="4">Per</button>
+          <button type="button" class="wday-btn" data-wday="5">Cum</button>
+          <button type="button" class="wday-btn" data-wday="6">Cmt</button>
+          <button type="button" class="wday-btn" data-wday="0">Paz</button>
+        </div>
+
+        <div class="sched-grid">
+          <div class="sched-field">
+            <label for="examStartInput">Başlangıç Saati</label>
+            <input type="time" class="inline-input num" id="examStartInput" value="19:00">
+          </div>
+          <div class="sched-field">
+            <label for="examEndInput">Bitiş Saati</label>
+            <input type="time" class="inline-input num" id="examEndInput" value="20:00">
+          </div>
+        </div>
+        <div style="font-size:11.5px;font-weight:650;color:var(--muted)" id="examSchedHint">Saat kilidi açıkken öğrenciler belirlenen gün ve saat dışında PDF'i göremez ve optiği açamaz.</div>
       </div>
 
       <div class="sim-group">
@@ -1952,15 +2038,35 @@ function gradeKeyOf(gradeStr) {
   return m ? m[0] : '8';
 }
 function gradeLabelOf(gk) {
-  const f = GRADE_LEVELS.find(g => g.key === String(gk));
-  return f ? f.label : `${gk}. Sınıf`;
+  const k = gradeKeyOf(gk);
+  const f = GRADE_LEVELS.find(g => g.key === k);
+  return f ? f.label : `${k}. Sınıf`;
+}
+const WEEKDAY_SHORT = { 1:'Pzt', 2:'Sal', 3:'Çar', 4:'Per', 5:'Cum', 6:'Cmt', 0:'Paz' };
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+function makeDefaultSchedule() {
+  return { enabled: false, days: [1, 2, 3, 4, 5, 6, 0], startTime: '19:00', endTime: '20:00' };
+}
+function normalizeSchedule(sc) {
+  const d = makeDefaultSchedule();
+  if (!sc || typeof sc !== 'object') return d;
+  const rawDays = Array.isArray(sc.days)
+    ? [...new Set(sc.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))]
+    : d.days;
+  return {
+    enabled: Boolean(sc.enabled),
+    days: rawDays.length ? rawDays : d.days,
+    startTime: typeof sc.startTime === 'string' && /^\d{2}:\d{2}$/.test(sc.startTime) ? sc.startTime : '19:00',
+    endTime: typeof sc.endTime === 'string' && /^\d{2}:\d{2}$/.test(sc.endTime) ? sc.endTime : '20:00'
+  };
 }
 function makeDefaultGradeExams() {
   const out = {};
   GRADE_LEVELS.forEach(g => {
     out[g.key] = {
       title: `${g.label} Fen Branş Denemesi (20 Soru)`,
-      answerKey: [...KARMA_ANSWER_KEY]
+      answerKey: [...KARMA_ANSWER_KEY],
+      schedule: makeDefaultSchedule()
     };
   });
   return out;
@@ -1974,6 +2080,7 @@ try {
       if (rec && typeof rec === 'object') {
         if (typeof rec.title === 'string' && rec.title.trim()) gradeExams[g.key].title = rec.title.trim();
         if (Array.isArray(rec.answerKey) && rec.answerKey.length === 20) gradeExams[g.key].answerKey = rec.answerKey.slice(0, 20);
+        gradeExams[g.key].schedule = normalizeSchedule(rec.schedule);
       }
     });
   }
@@ -1981,9 +2088,61 @@ try {
 function getGradeExam(gk) {
   const k = gradeKeyOf(gk);
   if (!gradeExams[k]) {
-    gradeExams[k] = { title: `${gradeLabelOf(k)} Fen Branş Denemesi (20 Soru)`, answerKey: [...KARMA_ANSWER_KEY] };
+    gradeExams[k] = { title: `${gradeLabelOf(k)} Fen Branş Denemesi (20 Soru)`, answerKey: [...KARMA_ANSWER_KEY], schedule: makeDefaultSchedule() };
   }
+  if (!gradeExams[k].schedule) gradeExams[k].schedule = makeDefaultSchedule();
   return gradeExams[k];
+}
+function fmtHMS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const days = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (days > 0) return `${days} gün ${pad2(h)}:${pad2(m)}:${pad2(r)}`;
+  return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(r)}` : `${pad2(m)}:${pad2(r)}`;
+}
+function fmtWeekdaysTR(days) {
+  const ordered = WEEKDAY_ORDER.filter(d => days.includes(d));
+  if (ordered.length === 7) return 'Her gün';
+  if (ordered.length === 2 && ordered.includes(6) && ordered.includes(0)) return 'Hafta sonu';
+  if (ordered.length === 5 && !ordered.includes(6) && !ordered.includes(0)) return 'Hafta içi';
+  return ordered.map(d => WEEKDAY_SHORT[d]).join(', ');
+}
+function getExamWindowState(gExam, nowMs = Date.now()) {
+  const sc = normalizeSchedule(gExam && gExam.schedule);
+  if (!sc.enabled) {
+    return { enabled: false, open: true, state: 'always', rangeText: 'Her zaman açık', schedule: sc };
+  }
+  const [sh, sm] = sc.startTime.split(':').map(Number);
+  const [eh, em] = sc.endTime.split(':').map(Number);
+  const now = new Date(nowMs);
+
+  // Weekdays recurring mode (checks yesterday overnight + today + next 7 days)
+  const rangeText = `${fmtWeekdaysTR(sc.days)} · ${sc.startTime} – ${sc.endTime}`;
+  for (let off = -1; off <= 0; off++) {
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off, 0, 0, 0, 0);
+    if (!sc.days.includes(base.getDay())) continue;
+    const start = new Date(base.getFullYear(), base.getMonth(), base.getDate(), sh, sm, 0, 0);
+    const end   = new Date(base.getFullYear(), base.getMonth(), base.getDate(), eh, em, 0, 0);
+    if (end <= start) end.setDate(end.getDate() + 1);
+    if (now >= start && now <= end) {
+      return { enabled: true, open: true, state: 'open', start, end, closeRemSec: Math.ceil((end - now) / 1000), rangeText, schedule: sc };
+    }
+  }
+
+  // Find next upcoming allowed weekday window
+  for (let off = 0; off <= 7; off++) {
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off, 0, 0, 0, 0);
+    if (!sc.days.includes(base.getDay())) continue;
+    const start = new Date(base.getFullYear(), base.getMonth(), base.getDate(), sh, sm, 0, 0);
+    const end   = new Date(base.getFullYear(), base.getMonth(), base.getDate(), eh, em, 0, 0);
+    if (end <= start) end.setDate(end.getDate() + 1);
+    if (start > now) {
+      return { enabled: true, open: false, state: 'before', start, end, remSec: Math.ceil((start - now) / 1000), rangeText, schedule: sc };
+    }
+  }
+  return { enabled: true, open: false, state: 'after', remSec: 0, rangeText, schedule: sc };
 }
 function saveGradeExams() {
   try { localStorage.setItem('umode_grade_exams_v1', JSON.stringify(gradeExams)); } catch {}
@@ -2548,6 +2707,39 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (!uModeEnabled) return;
   const s = activeStudent();
+  const gExam = getGradeExam(s.grade);
+  const win = getExamWindowState(gExam);
+  const isTeacher = ui.role === 'teacher';
+
+  // Auto-submit if timed exam window closes while student is solving
+  if (!isTeacher && win.enabled && !win.open && s.timedExam.status === 'running') {
+    toast('Deneme giriş saati doldu — cevapların otomatik kaydedildi');
+    gradeKarmaExam(s, false);
+    return;
+  }
+
+  // Update live countdown on locked screen & auto-unlock the exact second it opens!
+  const cdEl = document.getElementById('examOpenCountdown');
+  if (cdEl) {
+    if (win.open) {
+      render();
+      toast('Deneme saati başladı — başarılar!');
+      return;
+    }
+    if (win.state === 'before') cdEl.textContent = fmtHMS(win.remSec);
+    else render();
+  }
+
+  // Update live closing countdown pill when exam window is currently open
+  const closeEl = document.getElementById('examCloseCountdown');
+  if (closeEl && win.enabled) {
+    if (!win.open && !isTeacher) {
+      render();
+      return;
+    }
+    if (win.open) closeEl.textContent = `Kapanmasına ${fmtHMS(win.closeRemSec)}`;
+  }
+
   const el = document.getElementById('branchTimerClock');
   if (el && s.timedExam.status === 'running') {
     const rem = getTimedExamRemainingSec(s);
@@ -2880,9 +3072,13 @@ function renderRoadmapView(s, g) {
           </div>
 
           <div class="mission-list">
+            ${(() => {
+              const exWin = getExamWindowState(getGradeExam(s.grade));
+              const exLocked = exWin.enabled && !exWin.open && ui.role !== 'teacher';
+              return `
             <div class="mission-item ${s.timedExam.status === 'approved' ? 'is-done' : ''}" data-preview-pts="${s.timedExam.status === 'approved' ? 0 : 45}">
               <div class="mission-left">
-                <span class="mission-ic">${iconSVG('timer')}</span>
+                <span class="mission-ic">${iconSVG(exLocked && s.timedExam.status !== 'approved' ? 'lock' : 'timer')}</span>
                 <div>
                   <div class="mission-title">${esc(s.timedExam.title)}</div>
                   <div class="mission-sub">
@@ -2890,17 +3086,22 @@ function renderRoadmapView(s, g) {
                       ? `Bitti! ${fmtNet(s.timedExam.result.net)} net yaptın (${s.timedExam.result.correct} doğru)`
                       : s.timedExam.status === 'pending'
                         ? `Gönderildi (${fmtNet(s.timedExam.result.net)} net) — öğretmenin onaylayacak`
-                        : '30 dakikalık eğlenceli branş denemesi — sorular ve şıklar yan yana'}
+                        : exLocked
+                          ? `Saat kilidi aktif (${esc(exWin.rangeText)}) — yalnızca sınav saatinde açılır`
+                          : exWin.enabled
+                            ? `Şu an açık (${esc(exWin.rangeText)}) — 30 dakikalık branş denemesi`
+                            : '30 dakikalık eğlenceli branş denemesi — sorular ve şıklar yan yana'}
                   </div>
                 </div>
               </div>
               <div class="mission-right">
                 <span class="xp-tag num">${s.timedExam.status === 'approved' ? 'Tamamlandı' : '+45 Puan'}</span>
-                <button type="button" class="btn btn-sm ${s.timedExam.status === 'approved' ? '' : 'btn-primary'}" id="btnGoExam">
-                  ${s.timedExam.status === 'approved' ? 'Sonucum' : 'Hemen Başla'}
+                <button type="button" class="btn btn-sm ${s.timedExam.status === 'approved' || exLocked ? '' : 'btn-primary'}" id="btnGoExam">
+                  ${s.timedExam.status === 'approved' ? 'Sonucum' : exLocked ? 'Saatini Gör' : 'Hemen Başla'}
                 </button>
               </div>
-            </div>
+            </div>`;
+            })()}
 
             ${s.readings.length ? s.readings.map(r => `
               <div class="mission-item ${r.read ? 'is-done' : ''}" data-preview-pts="${r.read ? 0 : perReadPts}">
@@ -3112,6 +3313,77 @@ function renderRoadmapView(s, g) {
         </section>
       </div>
     </div>
+
+    <!-- FULL-WIDTH POINTS GUIDE (NE YAPINCA KAÇ PUAN?) -->
+    <section class="card guide-card" aria-label="Nasıl puan kazanırım">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Nasıl Puan Kazanırım?</h2>
+        </div>
+        <span class="sec-hint num">Aylık ödül hedefi: ${s.monthlyPointGoal} Puan</span>
+      </div>
+      <div class="guide-cols">
+        <div>
+          <div class="guide-col-title"><span>Haftalık Görevler</span><span class="num">Haftada maks. 250 p</span></div>
+          <div class="guide-list">
+            <div class="guide-item">
+              <div><div class="guide-name">Son Deneme Neti</div><div class="guide-sub">Netine + artışa göre</div></div>
+              <span class="guide-pts num">+50 p</span>
+            </div>
+            <div class="guide-item">
+              <div><div class="guide-name">Ödevleri Bitir</div><div class="guide-sub">Tüm ödevler tam olunca</div></div>
+              <span class="guide-pts num">+45 p</span>
+            </div>
+            <div class="guide-item">
+              <div><div class="guide-name">Branş Denemesi</div><div class="guide-sub">Süreli 20 soruluk deneme</div></div>
+              <span class="guide-pts num">+45 p</span>
+            </div>
+            <div class="guide-item">
+              <div><div class="guide-name">Ders Katılımı</div><div class="guide-sub">Her ders +${Math.round(40 / Math.max(1, s.targetAttendance))} puan</div></div>
+              <span class="guide-pts num">+40 p</span>
+            </div>
+            <div class="guide-item">
+              <div><div class="guide-name">Konu İlerlemesi</div><div class="guide-sub">Ünite adımları ilerledikçe</div></div>
+              <span class="guide-pts num">+40 p</span>
+            </div>
+            <div class="guide-item">
+              <div><div class="guide-name">Not &amp; Föy Okuma</div><div class="guide-sub">Koçluk notu ve föyler</div></div>
+              <span class="guide-pts num">+30 p</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="guide-col-title is-bonus"><span>Ekstra Süper Bonuslar</span><span>Hızla zirveye çık!</span></div>
+          <div class="guide-list">
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">Denemede İlk 10</div><div class="guide-sub">Okul/kurum denemesi</div></div>
+              <span class="guide-pts num">+100 p</span>
+            </div>
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">20/20 Full Net</div><div class="guide-sub">Hiç yanlış &amp; boşsuz</div></div>
+              <span class="guide-pts num">+50 p</span>
+            </div>
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">Fen Yazılısı 95+</div><div class="guide-sub">Okul sınavından 95+</div></div>
+              <span class="guide-pts num">+30 p</span>
+            </div>
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">+3 Net Sıçraması</div><div class="guide-sub">Önceki denemeye göre</div></div>
+              <span class="guide-pts num">+25 p</span>
+            </div>
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">Eksiksiz Hafta</div><div class="guide-sub">Tüm görevler tamam</div></div>
+              <span class="guide-pts num">+15 p</span>
+            </div>
+            <div class="guide-item is-bonus">
+              <div><div class="guide-name">2x Puan Haftası</div><div class="guide-sub">Öğretmen açınca</div></div>
+              <span class="guide-pts num">×2 Puan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   `;
 
   // Position & animate character along exact SVG curve
@@ -3451,11 +3723,14 @@ function renderExamView(s) {
   const gLabel = gradeLabelOf(gk);
   const gExam = getGradeExam(gk);
   const gPdf = getGradePdf(gk);
+  const win = getExamWindowState(gExam);
   te.title = gExam.title;
   te.answerKey = [...gExam.answerKey];
   const isTeacher = ui.role === 'teacher';
+  const isLockedForStudent = !isTeacher && win.enabled && !win.open;
   const key = gExam.answerKey;
   const isFinished = te.status === 'approved' || te.status === 'pending';
+  const optikLocked = isFinished || isLockedForStudent;
   const remClock = fmtClock(getTimedExamRemainingSec(s));
   const answered = te.answers.filter(Boolean).length;
   ui.mobileQIdx = Math.max(0, Math.min(19, ui.mobileQIdx));
@@ -3488,13 +3763,20 @@ function renderExamView(s) {
       <div class="exam-top-left">
         <span class="exam-clock num ${te.status === 'approved' ? 'is-done' : te.status === 'running' ? 'is-running' : ''}" id="branchTimerClock">${te.result ? `${te.result.minutes} dk` : remClock}</span>
         <div>
-          <div class="exam-title">${esc(te.title)}</div>
+          <div class="exam-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span>${esc(te.title)}</span>
+            ${win.enabled ? `<span class="sched-banner num ${win.open ? 'is-open' : ''}">${iconSVG(win.open ? 'unlock' : 'lock')}${esc(win.rangeText)}${win.open ? ` · <span id="examCloseCountdown">Kapanmasına ${fmtHMS(win.closeRemSec)}</span>` : (isTeacher ? ' (Öğrencilere Kilitli)' : ' (Kilitli)')}</span>` : ''}
+          </div>
           <div class="exam-sub">
             ${te.status === 'approved'
               ? `Harika! ${te.result.correct} doğru · ${te.result.wrong} yanlış · ${te.result.blank} boş (${fmtNet(te.result.net)} net) · +45 puan eklendi!`
               : te.status === 'pending'
                 ? `${fmtNet(te.result.net)} net yaptın — öğretmenin kontrol edip onaylayacak`
-                : 'Bilgisayarda sağdan, telefonda alttaki hızlı optik çubuktan işaretle. Başka sekmeye geçersen süre durur!'}
+                : isLockedForStudent
+                  ? (win.state === 'before'
+                      ? `Deneme kopya koruması nedeniyle yalnızca ${esc(win.rangeText)} saatleri arasında açılır.`
+                      : `Bu denemenin giriş saati (${esc(win.rangeText)}) sona erdi.`)
+                  : 'Bilgisayarda sağdan, telefonda alttaki hızlı optik çubuktan işaretle. Başka sekmeye geçersen süre durur!'}
           </div>
         </div>
       </div>
@@ -3502,8 +3784,10 @@ function renderExamView(s) {
       <div class="exam-actions">
         ${isFinished
           ? (isTeacher ? `<button type="button" class="btn btn-sm" id="btnResetTimed">Denemeyi Sıfırla</button>` : `<span class="big-pill is-green">Cevaplar Kaydedildi</span>`)
-          : `<button type="button" class="btn btn-primary" id="btnToggleTimed">${te.status === 'running' ? 'Duraklat' : 'Süreyi Başlat'}</button>
-             ${isTeacher ? `<button type="button" class="btn btn-sm" id="btnDemoFillOptik">Demo Bitir (Öğretmen)</button>` : ''}`}
+          : isLockedForStudent
+            ? `<span class="big-pill is-amber">${iconSVG('lock')}${win.state === 'before' ? 'Sınav Saati Bekleniyor' : 'Giriş Süresi Doldu'}</span>`
+            : `<button type="button" class="btn btn-primary" id="btnToggleTimed">${te.status === 'running' ? 'Duraklat' : 'Süreyi Başlat'}</button>
+               ${isTeacher ? `<button type="button" class="btn btn-sm" id="btnDemoFillOptik">Demo Bitir (Öğretmen)</button>` : ''}`}
       </div>
     </div>
 
@@ -3513,11 +3797,13 @@ function renderExamView(s) {
       <section class="pdf-pane" aria-label="Sorular">
         <div class="pdf-head">
           <span class="pdf-head-title">
-            ${gPdf && gPdf.name ? esc(gPdf.name) : `${esc(gLabel)} Deneme PDF`}
-            ${gPdf && gPdf.url ? `<span class="num" id="pdfPageCountLbl" style="margin-left:6px;font-size:12px;color:var(--blue)">${gPdf.pageCount ? gPdf.pageCount + ' Sayfa' : ''}</span>` : ''}
+            ${isLockedForStudent
+              ? `${esc(gLabel)} Deneme PDF (Kilitli)`
+              : (gPdf && gPdf.name ? esc(gPdf.name) : `${esc(gLabel)} Deneme PDF`)}
+            ${!isLockedForStudent && gPdf && gPdf.url ? `<span class="num" id="pdfPageCountLbl" style="margin-left:6px;font-size:12px;color:var(--blue)">${gPdf.pageCount ? gPdf.pageCount + ' Sayfa' : ''}</span>` : ''}
           </span>
           <div class="pdf-head-actions">
-            ${gPdf && gPdf.url ? `
+            ${!isLockedForStudent && gPdf && gPdf.url ? `
               <div class="pdf-zoom-grp">
                 <button type="button" class="btn btn-sm" id="btnPdfZoomOut" aria-label="Küçült">−</button>
                 <span class="pdf-zoom-lbl num" id="pdfZoomLbl">${Math.round(pdfZoom * 100)}%</span>
@@ -3530,21 +3816,31 @@ function renderExamView(s) {
             ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" id="btnPickPdf">${iconSVG('upload')}${esc(gLabel)} PDF Yükle</button>` : ''}
           </div>
         </div>
-        ${gPdf && gPdf.url
-          ? `<div class="pdf-pages-wrap" id="pdfPagesWrap">
-               <div class="pdf-loading" id="pdfLoadingMsg">PDF sayfaları hazırlanıyor...</div>
-               <div class="pdf-pages-stack" id="pdfPagesStack"></div>
-             </div>`
-          : `<div class="pdf-empty">
-              <div class="pdf-empty-ic">${iconSVG('upload')}</div>
-              <div class="pdf-empty-title">${esc(gLabel)} için henüz deneme PDF'i yüklenmedi</div>
-              <div class="pdf-empty-sub">
-                ${isTeacher
-                  ? `${esc(gLabel)} deneme PDF dosyasını yüklediğinizde bu sınıftaki tüm öğrenciler soruları burada görecek.`
-                  : 'Öğretmenin sınıfın için deneme PDF dosyasını yüklediğinde sorular burada görünecek.'}
-              </div>
-              ${isTeacher ? `<button type="button" class="btn btn-primary" id="btnPickPdfEmpty" style="margin-top:6px">${iconSVG('upload')}${esc(gLabel)} PDF Yükle</button>` : ''}
-            </div>`}
+        ${isLockedForStudent
+          ? `<div class="pdf-empty">
+              <div class="pdf-empty-ic" style="background:var(--amber-tint);color:var(--amber)">${iconSVG('lock')}</div>
+              <div class="pdf-empty-title">${win.state === 'before' ? 'Deneme Henüz Başlamadı' : 'Deneme Giriş Saati Sona Erdi'}</div>
+              <div class="pdf-locked-pill num">${iconSVG('timer')}${esc(win.rangeText)}</div>
+              ${win.state === 'before'
+                ? `<div class="pdf-countdown num" id="examOpenCountdown">${fmtHMS(win.remSec)}</div>
+                   <div class="pdf-empty-sub">Süre dolduğunda deneme PDF'i ve cevap kağıdın bu ekranda otomatik olarak açılacak.</div>`
+                : `<div class="pdf-empty-sub">Sorular kopya koruması nedeniyle yalnızca belirlenen sınav saatinde görüntülenebilir.</div>`}
+            </div>`
+          : gPdf && gPdf.url
+            ? `<div class="pdf-pages-wrap" id="pdfPagesWrap">
+                 <div class="pdf-loading" id="pdfLoadingMsg">PDF sayfaları hazırlanıyor...</div>
+                 <div class="pdf-pages-stack" id="pdfPagesStack"></div>
+               </div>`
+            : `<div class="pdf-empty">
+                <div class="pdf-empty-ic">${iconSVG('upload')}</div>
+                <div class="pdf-empty-title">${esc(gLabel)} için henüz deneme PDF'i yüklenmedi</div>
+                <div class="pdf-empty-sub">
+                  ${isTeacher
+                    ? `${esc(gLabel)} deneme PDF dosyasını yüklediğinizde bu sınıftaki tüm öğrenciler soruları burada görecek.`
+                    : 'Öğretmenin sınıfın için deneme PDF dosyasını yüklediğinde sorular burada görünecek.'}
+                </div>
+                ${isTeacher ? `<button type="button" class="btn btn-primary" id="btnPickPdfEmpty" style="margin-top:6px">${iconSVG('upload')}${esc(gLabel)} PDF Yükle</button>` : ''}
+              </div>`}
       </section>
 
       <aside class="optik-pane" aria-label="Cevap kağıdı">
@@ -3558,7 +3854,7 @@ function renderExamView(s) {
               <span class="optik-qn num">${idx + 1}.</span>
               <div class="optik-btns">
                 ${['A','B','C','D'].map(ch => `
-                  <button type="button" class="opt-btn ${ans === ch ? 'is-picked' : ''}" data-opt-q="${idx}" data-opt-v="${ch}" ${isFinished ? 'disabled' : ''}>${ch}</button>
+                  <button type="button" class="opt-btn ${ans === ch ? 'is-picked' : ''}" data-opt-q="${idx}" data-opt-v="${ch}" ${optikLocked ? 'disabled' : ''}>${ch}</button>
                 `).join('')}
               </div>
             </div>
@@ -3569,7 +3865,9 @@ function renderExamView(s) {
             ? `<div style="font-size:13.5px;font-weight:800;color:var(--emerald-dark);text-align:center">Tebrikler! +45 puan yol haritana eklendi.</div>`
             : te.status === 'pending'
               ? `<div style="font-size:13px;font-weight:750;color:var(--amber);text-align:center">Öğretmen onayı bekleniyor.</div>`
-              : `<button type="button" class="btn btn-emerald" id="btnSubmitOptik" style="width:100%">Cevapları Kontrol Et (+45 Puan)</button>`}
+              : isLockedForStudent
+                ? `<div style="font-size:12.5px;font-weight:750;color:var(--amber);text-align:center">Sınav saatinde (${esc(win.schedule.startTime)}–${esc(win.schedule.endTime)}) açılacak.</div>`
+                : `<button type="button" class="btn btn-emerald" id="btnSubmitOptik" style="width:100%">Cevapları Kontrol Et (+45 Puan)</button>`}
         </div>
       </aside>
     </div>
@@ -3584,14 +3882,16 @@ function renderExamView(s) {
         </div>
         ${isFinished
           ? `<span class="xp-tag num">${fmtNet(te.result.net)} net</span>`
-          : `<button type="button" class="btn btn-sm btn-emerald" id="btnMobSubmit">Bitir (${answered}/20)</button>`}
+          : isLockedForStudent
+            ? `<span class="xp-tag num">Kilitli</span>`
+            : `<button type="button" class="btn btn-sm btn-emerald" id="btnMobSubmit">Bitir (${answered}/20)</button>`}
       </div>
       <div class="mob-dock-main">
         <button type="button" class="mob-nav-btn" id="btnMobPrev" aria-label="Önceki soru" ${ui.mobileQIdx === 0 ? 'disabled' : ''}>‹</button>
         <span class="mob-q-lbl num">Soru ${ui.mobileQIdx + 1}</span>
         <div class="mob-opts">
           ${['A','B','C','D'].map(ch => `
-            <button type="button" class="mob-opt-btn ${curMobAns === ch ? 'is-picked' : ''}" data-mob-v="${ch}" ${isFinished ? 'disabled' : ''}>${ch}</button>
+            <button type="button" class="mob-opt-btn ${curMobAns === ch ? 'is-picked' : ''}" data-mob-v="${ch}" ${optikLocked ? 'disabled' : ''}>${ch}</button>
           `).join('')}
         </div>
         <button type="button" class="mob-nav-btn" id="btnMobNext" aria-label="Sonraki soru" ${ui.mobileQIdx === 19 ? 'disabled' : ''}>›</button>
@@ -3599,7 +3899,7 @@ function renderExamView(s) {
     </div>
   `;
 
-  if (gPdf && gPdf.url) {
+  if (!isLockedForStudent && gPdf && gPdf.url) {
     requestAnimationFrame(() => renderPdfCanvasPages(gk));
   }
 
@@ -3666,7 +3966,7 @@ function renderExamView(s) {
     });
   }
   container.querySelectorAll('[data-opt-q]').forEach(b => b.addEventListener('click', () => {
-    if (isFinished) return;
+    if (optikLocked) return;
     const qi = Number(b.dataset.optQ), val = b.dataset.optV;
     if (te.status === 'idle' && !te.startedAt) { te.status = 'running'; te.startedAt = Date.now(); }
     te.answers[qi] = te.answers[qi] === val ? '' : val;
@@ -3690,7 +3990,7 @@ function renderExamView(s) {
     if (ui.mobileQIdx < 19) { ui.mobileQIdx += 1; updateExamOptikOnly(s); }
   });
   container.querySelectorAll('[data-mob-v]').forEach(b => b.addEventListener('click', () => {
-    if (isFinished) return;
+    if (optikLocked) return;
     const val = b.dataset.mobV;
     if (te.status === 'idle' && !te.startedAt) { te.status = 'running'; te.startedAt = Date.now(); }
     const clearing = te.answers[ui.mobileQIdx] === val;
@@ -3819,6 +4119,24 @@ function renderDrawer(s, g) {
     b.classList.toggle('btn-primary', k === egk);
     b.textContent = `${k}. Sınıf${hasPdf ? ' ✓' : ''}`;
   });
+
+  const sc = normalizeSchedule(gExam.schedule);
+  const scWin = getExamWindowState(gExam);
+  const btnLock = document.getElementById('btnToggleExamLock');
+  btnLock.textContent = sc.enabled ? 'Saat Kilidi: AÇIK' : 'Saat Kilidi: Kapalı';
+  btnLock.classList.toggle('btn-emerald', sc.enabled);
+  document.getElementById('examSchedStateLbl').textContent =
+    !sc.enabled ? 'Her Zaman Açık' : scWin.open ? 'Şu An Açık' : 'Şu An Kilitli';
+  document.querySelectorAll('[data-wday]').forEach(b => {
+    b.classList.toggle('is-on', sc.days.includes(Number(b.dataset.wday)));
+  });
+  const startInp = document.getElementById('examStartInput');
+  const endInp   = document.getElementById('examEndInput');
+  if (document.activeElement !== startInp) startInp.value = sc.startTime;
+  if (document.activeElement !== endInp)   endInp.value = sc.endTime;
+  document.getElementById('examSchedHint').textContent = sc.enabled
+    ? `${egLabel} öğrencileri yalnızca ${scWin.rangeText} zamanında PDF ve optiği görebilir.`
+    : 'Saat kilidi kapalı — öğrenciler denemeye istedikleri gün ve saatte girebilir.';
 
   document.getElementById('drawerExamStudentLbl').textContent = `${s.firstName} (${gradeLabelOf(s.grade)})`;
   document.getElementById('teacherApproveLbl').textContent =
@@ -4148,6 +4466,63 @@ document.getElementById('bulkKeyInput').addEventListener('input', e => {
     render();
     toast(`${gradeLabelOf(gk)} için 20 soruluk cevap anahtarı kaydedildi!`);
   }
+});
+
+document.getElementById('btnToggleExamLock').addEventListener('click', () => {
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  cfg.schedule = normalizeSchedule(cfg.schedule);
+  cfg.schedule.enabled = !cfg.schedule.enabled;
+  saveGradeExams();
+  render();
+  const win = getExamWindowState(cfg);
+  toast(cfg.schedule.enabled
+    ? `${gradeLabelOf(gk)} kilidi açıldı (${win.rangeText})`
+    : `${gradeLabelOf(gk)} saat kilidi kapatıldı`);
+});
+document.querySelectorAll('[data-wday]').forEach(btn => btn.addEventListener('click', () => {
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  cfg.schedule = normalizeSchedule(cfg.schedule);
+  const day = Number(btn.dataset.wday);
+  if (cfg.schedule.days.includes(day)) {
+    if (cfg.schedule.days.length === 1) { toast('En az 1 gün seçili kalmalıdır'); return; }
+    cfg.schedule.days = cfg.schedule.days.filter(d => d !== day);
+  } else {
+    cfg.schedule.days = [...cfg.schedule.days, day];
+  }
+  cfg.schedule.enabled = true;
+  saveGradeExams(); render();
+}));
+document.getElementById('examStartInput').addEventListener('change', e => {
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  cfg.schedule = normalizeSchedule(cfg.schedule);
+  if (/^\d{2}:\d{2}$/.test(e.target.value)) cfg.schedule.startTime = e.target.value;
+  cfg.schedule.enabled = true;
+  saveGradeExams(); render();
+});
+document.getElementById('examEndInput').addEventListener('change', e => {
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  cfg.schedule = normalizeSchedule(cfg.schedule);
+  if (/^\d{2}:\d{2}$/.test(e.target.value)) cfg.schedule.endTime = e.target.value;
+  cfg.schedule.enabled = true;
+  saveGradeExams(); render();
+});
+document.getElementById('btnSchedNow45').addEventListener('click', () => {
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  const now = new Date();
+  const end = new Date(now.getTime() + 45 * 60000);
+  cfg.schedule = {
+    enabled: true,
+    days: [now.getDay()],
+    startTime: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+    endTime: `${pad2(end.getHours())}:${pad2(end.getMinutes())}`
+  };
+  saveGradeExams(); render();
+  toast(`${gradeLabelOf(gk)} denemesi şimdi 45 dakikalığına açıldı (${cfg.schedule.startTime} – ${cfg.schedule.endTime})`);
 });
 
 document.querySelectorAll('[data-goal]').forEach(btn => btn.addEventListener('click', () => {
