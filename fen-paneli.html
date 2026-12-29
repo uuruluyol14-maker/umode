@@ -1233,7 +1233,7 @@ body.is-umode-view #backTop{display:none!important}
       <div id="loginChoice">
         <h2 class="choice-title">Nasıl giriş yapmak istersiniz?</h2>
         <button type="button" class="login-choice" id="choiceTeacher">
-          <span class="choice-ic"><img class="choice-ic-3d" src="login-teacher-3d.jpg?v=2" width="56" height="56" alt=""></span>
+          <span class="choice-ic"><img class="choice-ic-3d" src="login-teacher-3d.jpg?v=4" width="56" height="56" alt=""></span>
           <span class="choice-txt"><b>Öğretmen Girişi</b><small>Tam panel erişimi — öğrenciler, program</small></span>
           <span class="choice-arrow">›</span>
         </button>
@@ -2241,7 +2241,7 @@ function syncUModeFrame(){
   const fr=document.getElementById('umodeFrame');
   if(!fr||!fr.contentWindow)return;
   if(!fr.getAttribute('src')){
-    fr.setAttribute('src','U-Mode_YolHaritasi.html?embed=1');
+    fr.setAttribute('src','U-Mode_YolHaritasi.html?embed=1&v=2');
     return;
   }
   if(!umodeFrameReady)return;

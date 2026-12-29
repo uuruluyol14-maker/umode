@@ -826,11 +826,19 @@ body.is-exam-tab .shell{max-width:min(1560px, 97vw);padding:14px 18px 36px}
 /* Embedded inside fen-paneli.html: parent controls auth & mode */
 body.is-embedded #btnTeacherLogin,
 body.is-embedded #btnExitTeacher{display:none !important}
-.pdf-body{padding:24px 28px;display:flex;flex-direction:column;gap:16px;flex:1}
-.q-card{padding:18px 20px;border-radius:14px;background:var(--surface-tint);border:1.5px solid var(--line)}
-.q-no{font-size:13px;font-weight:800;color:var(--blue);margin-bottom:6px}
-.q-txt{font-size:15.5px;color:var(--ink);line-height:1.6}
-.q-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 18px;margin-top:12px;font-size:14.5px;font-weight:650;color:var(--ink-2)}
+.pdf-empty{
+  flex:1;min-height:420px;padding:40px 24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:10px;background:var(--surface-tint);
+}
+.pdf-empty-ic{
+  width:52px;height:52px;border-radius:15px;
+  background:var(--bg-soft);color:var(--muted);
+  display:grid;place-items:center;margin-bottom:2px;
+}
+.pdf-empty-ic svg{width:24px;height:24px}
+.pdf-empty-title{font-size:15.5px;font-weight:800;color:var(--ink)}
+.pdf-empty-sub{font-size:13.5px;font-weight:600;color:var(--muted);max-width:340px;line-height:1.5}
 
 .optik-pane{
   background:var(--surface);border:2px solid var(--line);border-radius:var(--r-xl);
@@ -1143,9 +1151,7 @@ body.is-teacher-mode .student-only{display:none !important}
   .toasts{bottom:146px}
 }
 @media (max-width: 640px){
-  .pdf-body{padding:14px;gap:12px}
-  .q-card{padding:14px}
-  .q-opts{grid-template-columns:1fr;gap:6px}
+  .pdf-empty{min-height:260px;padding:28px 16px}
   .shell{padding:12px 12px 48px}
   .topbar{padding:10px 12px;grid-template-columns:1fr;gap:8px}
   .brand-sub{font-size:11.5px}
@@ -1357,7 +1363,7 @@ body.is-teacher-mode .student-only{display:none !important}
         <h3><span>2x Haftası &amp; Bonuslar</span><span id="bonusDrawerLbl">Kapalı</span></h3>
         <div class="preset-row">
           <button type="button" class="btn btn-sm" id="btnToggleX2">2x Haftası: Kapalı</button>
-          <button type="button" class="btn btn-sm" id="btnToggleTop10">İlk 10 (+50)</button>
+          <button type="button" class="btn btn-sm" id="btnToggleTop10">İlk 10 (+100)</button>
           <button type="button" class="btn btn-sm" id="btnToggleSchool95">Yazılı 95+ (+30)</button>
         </div>
       </div>
@@ -1371,18 +1377,36 @@ body.is-teacher-mode .student-only{display:none !important}
       </div>
     </div>
 
-    <!-- TAB 2: DENEME & CEVAP ANAHTARI -->
+    <!-- TAB 2: DENEME & CEVAP ANAHTARI (SINIF BAZLI) -->
     <div class="drawer-panel" id="dpanel-exam">
       <div class="sim-group">
-        <h3><span>Branş Denemesi &amp; Cevap Anahtarı</span><span id="teacherApproveLbl">Hazır</span></h3>
+        <h3><span>Sınıf Düzeyi Seç</span><span id="examGradeLbl">8. Sınıf</span></h3>
+        <div class="preset-row" id="gradeExamBtns" style="margin-bottom:6px">
+          <button type="button" class="btn btn-sm" data-exam-grade="8">8. Sınıf</button>
+          <button type="button" class="btn btn-sm" data-exam-grade="7">7. Sınıf</button>
+          <button type="button" class="btn btn-sm" data-exam-grade="6">6. Sınıf</button>
+          <button type="button" class="btn btn-sm" data-exam-grade="5">5. Sınıf</button>
+        </div>
+        <div style="font-size:11.5px;font-weight:650;color:var(--muted)">Her sınıfın PDF'i ve cevap anahtarı ayrı kaydedilir; o sınıftaki tüm öğrenciler kendi denemesini görür.</div>
+      </div>
+
+      <div class="sim-group">
+        <h3><span id="examConfigTitle">8. Sınıf Denemesi &amp; Anahtarı</span><span id="drawerPdfBadge">PDF yok</span></h3>
         <input class="inline-input" id="examTitleInput" style="margin-bottom:8px" placeholder="Deneme başlığı">
         <div class="preset-row" style="margin-bottom:10px">
-          <button type="button" class="btn btn-sm" id="btnDrawerPickPdf">Deneme PDF Yükle</button>
-          <button type="button" class="btn btn-sm btn-primary" id="btnApproveExam">Onayla (+45)</button>
-          <button type="button" class="btn btn-sm" id="btnResetExamDrawer">Sıfırla</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnDrawerPickPdf">Deneme PDF Yükle</button>
+          <button type="button" class="btn btn-sm" id="btnDrawerClearPdf" style="display:none">PDF Kaldır</button>
         </div>
         <input class="inline-input" id="bulkKeyInput" maxlength="20" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.12em;font-weight:800" placeholder="20 şık yapıştır (örn: BACDCABD...)">
         <div class="key-editor-grid" id="keyEditorGrid"></div>
+      </div>
+
+      <div class="sim-group">
+        <h3><span id="drawerExamStudentLbl">Öğrenci Deneme Durumu</span><span id="teacherApproveLbl">Hazır</span></h3>
+        <div class="preset-row">
+          <button type="button" class="btn btn-sm btn-primary" id="btnApproveExam">Onayla (+45)</button>
+          <button type="button" class="btn btn-sm" id="btnResetExamDrawer">Sıfırla</button>
+        </div>
       </div>
     </div>
 
@@ -1886,24 +1910,6 @@ function buildWorldSceneSVG(charObj) {
   `;
 }
 
-const SAMPLE_QUESTIONS = [
-  {
-    no: 1, topic: 'Basınç',
-    text: 'Özdeş küplerden oluşan K ve L cisimlerinin taban alanları S ve 2S, ağırlıkları 2G ve 4G olarak veriliyor. Cisimlerin zemine uyguladıkları basınçlar oranı kaçtır?',
-    opts: ['A) 1/2', 'B) 1', 'C) 2', 'D) 4']
-  },
-  {
-    no: 2, topic: 'DNA ve Genetik Kod',
-    text: 'Bir DNA molekülünün tek zincirinde 120 Adenin, 80 Sitozin ve toplam 450 nükleotid bulunuyor. Bu DNA eşlenirken sitoplazmadan çekirdeğe giren Guanin sayısı için hangisi kesinlikle doğrudur?',
-    opts: ['A) En az 80 adettir', 'B) 120 adettir', 'C) 200 adettir', 'D) 250 adettir']
-  },
-  {
-    no: 3, topic: 'Periyodik Sistem',
-    text: 'Aynı gruptaki X ve Y elementlerinden X\'in atom numarası daha küçüktür. İkisi de oda sıcaklığında elektriği iyi ilettiğine göre hangisi yanlıştır?',
-    opts: ['A) İkisi de metaldir', 'B) Son katman elektron sayıları eşittir', 'C) X\'in periyot numarası daha büyüktür', 'D) Tel ve levha haline gelebilirler']
-  }
-];
-
 let uModeEnabled = true;
 try {
   const savedPwr = localStorage.getItem('umode_enabled_v1');
@@ -1935,11 +1941,56 @@ try {
   }
 } catch {}
 let examWeekX2 = false;
-let uploadedPdfUrl = null;
-let uploadedPdfName = '';
-let uploadedPdfBytes = null;
+const GRADE_LEVELS = [
+  { key: '8', label: '8. Sınıf' },
+  { key: '7', label: '7. Sınıf' },
+  { key: '6', label: '6. Sınıf' },
+  { key: '5', label: '5. Sınıf' }
+];
+function gradeKeyOf(gradeStr) {
+  const m = String(gradeStr || '').match(/[5-8]/);
+  return m ? m[0] : '8';
+}
+function gradeLabelOf(gk) {
+  const f = GRADE_LEVELS.find(g => g.key === String(gk));
+  return f ? f.label : `${gk}. Sınıf`;
+}
+function makeDefaultGradeExams() {
+  const out = {};
+  GRADE_LEVELS.forEach(g => {
+    out[g.key] = {
+      title: `${g.label} Fen Branş Denemesi (20 Soru)`,
+      answerKey: [...KARMA_ANSWER_KEY]
+    };
+  });
+  return out;
+}
+let gradeExams = makeDefaultGradeExams();
+try {
+  const savedGE = JSON.parse(localStorage.getItem('umode_grade_exams_v1') || 'null');
+  if (savedGE && typeof savedGE === 'object') {
+    GRADE_LEVELS.forEach(g => {
+      const rec = savedGE[g.key];
+      if (rec && typeof rec === 'object') {
+        if (typeof rec.title === 'string' && rec.title.trim()) gradeExams[g.key].title = rec.title.trim();
+        if (Array.isArray(rec.answerKey) && rec.answerKey.length === 20) gradeExams[g.key].answerKey = rec.answerKey.slice(0, 20);
+      }
+    });
+  }
+} catch {}
+function getGradeExam(gk) {
+  const k = gradeKeyOf(gk);
+  if (!gradeExams[k]) {
+    gradeExams[k] = { title: `${gradeLabelOf(k)} Fen Branş Denemesi (20 Soru)`, answerKey: [...KARMA_ANSWER_KEY] };
+  }
+  return gradeExams[k];
+}
+function saveGradeExams() {
+  try { localStorage.setItem('umode_grade_exams_v1', JSON.stringify(gradeExams)); } catch {}
+}
+const gradePdfs = {}; // { '8': { url, name, bytes, pageCount }, ... }
+function getGradePdf(gk) { return gradePdfs[gradeKeyOf(gk)] || null; }
 let pdfZoom = 1.0;
-let pdfPageCount = 0;
 let pdfRenderToken = 0;
 const IS_EMBED = new URLSearchParams(window.location.search).get('embed') === '1';
 if (IS_EMBED) document.body.classList.add('is-embedded');
@@ -2090,6 +2141,7 @@ let students = makeInitialData();
 let ui = {
   role: 'student', // 'student' (default protected) | 'teacher' (PIN unlocked)
   studentId: 'elif',
+  examEditGrade: '8',
   tab: 'roadmap',
   charPickerOpen: false,
   selectedStopIdx: null,
@@ -2101,22 +2153,28 @@ let lastShownPtsByStudent = {};
 let walkAnimRaf = 0;
 let readerState = { itemId: null, secLeft: 0, scrolledEnd: false, timer: 0 };
 
+function syncGradeExamToStudents(gk) {
+  const key = gradeKeyOf(gk);
+  const cfg = getGradeExam(key);
+  students.forEach(st => {
+    if (gradeKeyOf(st.grade) === key) {
+      st.timedExam.title = cfg.title;
+      st.timedExam.answerKey = [...cfg.answerKey];
+      if (typeof recomputeExistingResult === 'function') recomputeExistingResult(st);
+    }
+  });
+}
+function syncAllGradeExamsToStudents() {
+  GRADE_LEVELS.forEach(g => syncGradeExamToStudents(g.key));
+}
+
 try {
   const savedChars = JSON.parse(localStorage.getItem('umode_chars_v2') || '{}');
-  const savedKeys = JSON.parse(localStorage.getItem('umode_exam_keys_v1') || '{}');
   students.forEach(st => {
     if (savedChars[st.id]) st.avatarId = savedChars[st.id];
-    if (Array.isArray(savedKeys[st.id]) && savedKeys[st.id].length === 20) st.timedExam.answerKey = savedKeys[st.id];
   });
 } catch {}
-
-function saveExamKey(studentId, keyArr) {
-  try {
-    const saved = JSON.parse(localStorage.getItem('umode_exam_keys_v1') || '{}');
-    saved[studentId] = keyArr;
-    localStorage.setItem('umode_exam_keys_v1', JSON.stringify(saved));
-  } catch {}
-}
+syncAllGradeExamsToStudents();
 
 function saveStudentChar(studentId, avatarId) {
   try {
@@ -2197,18 +2255,18 @@ function compute(s) {
     { id:'x2', name:'2x Puan Haftası', pts:x2Bonus, badge:'2x Puan', isX2:true, earned:examWeekX2,
       meta:'Öğretmenin açtığı özel haftalarda tüm puanların ikiye katlanır.',
       stateTxt: examWeekX2 ? `Açık! +${x2Bonus} ekstra puan` : 'Şu an kapalı' },
-    { id:'top10', name:'Denemede İlk 10', pts:hasTop10 ? 50 : 0, badge:'+50 Puan', earned:hasTop10,
+    { id:'top10', name:'Denemede İlk 10', pts:hasTop10 ? 100 : 0, badge:'+100 Puan', earned:hasTop10,
       meta:'Okul veya kurum denemesinde ilk 10\'a girdiğinde açılır.',
-      stateTxt: hasTop10 ? 'Kazandın! (+50 Puan)' : 'Öğretmen onaylar' },
+      stateTxt: hasTop10 ? 'Kazandın! (+100 Puan)' : 'Öğretmen onaylar' },
     { id:'school95', name:'Fen Yazılısı 95+', pts:hasSchool95 ? 30 : 0, badge:'+30 Puan', earned:hasSchool95,
       meta:'Okul Fen sınavından 95 veya üzeri alırsan kazanırsın.',
       stateTxt: hasSchool95 ? 'Kazandın! (+30 Puan)' : 'Öğretmen onaylar' },
     { id:'jump', name:'+3 Net Sıçraması', pts:hasNetJump ? 25 : 0, badge:'+25 Puan', earned:hasNetJump,
       meta:'Bir önceki denemeye göre +3 net yükseltirsen otomatik gelir.',
       stateTxt: hasNetJump ? 'Kazandın! (+25 Puan)' : '+3 net artış gerekiyor' },
-    { id:'full20', name:'20/20 Full Net', pts:hasFull20 ? 20 : 0, badge:'+20 Puan', earned:hasFull20,
+    { id:'full20', name:'20/20 Full Net', pts:hasFull20 ? 50 : 0, badge:'+50 Puan', earned:hasFull20,
       meta:'Denemede hiç yanlış ve boş bırakmadan full yaparsan gelir.',
-      stateTxt: hasFull20 ? 'Kazandın! (+20 Puan)' : '20 net gerekiyor' },
+      stateTxt: hasFull20 ? 'Kazandın! (+50 Puan)' : '20 net gerekiyor' },
     { id:'fullwk', name:'Eksiksiz Hafta', pts:fullWeekDone ? 15 : 0, badge:'+15 Puan', earned:fullWeekDone,
       meta:'Haftalık tüm görevlerini bitirdiğinde otomatik açılır.',
       stateTxt: fullWeekDone ? 'Kazandın! (+15 Puan)' : 'Haftalık işleri bitir' }
@@ -2442,7 +2500,10 @@ function getTimedExamRemainingSec(s) {
 function fmtClock(sec) { return `${pad2(Math.floor(sec / 60))}:${pad2(sec % 60)}`; }
 function gradeKarmaExam(s, isDemo = false) {
   const te = s.timedExam;
-  const key = Array.isArray(te.answerKey) && te.answerKey.length === 20 ? te.answerKey : KARMA_ANSWER_KEY;
+  const gExam = getGradeExam(s.grade);
+  te.title = gExam.title;
+  te.answerKey = [...gExam.answerKey];
+  const key = gExam.answerKey;
   const wasReady = compute(s).vaultReady;
   let elapsed = te.elapsedSec;
   if (te.status === 'running' && te.startedAt) elapsed += Math.floor((Date.now() - te.startedAt) / 1000);
@@ -3149,95 +3210,109 @@ function openPdfDB() {
     req.onerror = () => reject(req.error);
   });
 }
-async function savePdfToDB(name, bytes) {
+async function savePdfToDB(gk, name, bytes) {
+  const k = gradeKeyOf(gk);
   try {
     const db = await openPdfDB();
     await new Promise((res, rej) => {
       const tx = db.transaction('pdfs', 'readwrite');
-      tx.objectStore('pdfs').put({ name, buffer: bytes.buffer.slice(0) }, 'active_exam_pdf');
+      tx.objectStore('pdfs').put({ name, buffer: bytes.buffer.slice(0) }, `exam_pdf_${k}`);
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
   } catch {}
 }
-async function loadPdfFromDB() {
+async function loadAllPdfsFromDB() {
   try {
     const db = await openPdfDB();
-    const rec = await new Promise((res, rej) => {
-      const tx = db.transaction('pdfs', 'readonly');
-      const req = tx.objectStore('pdfs').get('active_exam_pdf');
-      req.onsuccess = () => res(req.result || null);
-      req.onerror = () => rej(req.error);
-    });
-    if (rec && rec.buffer && rec.name) {
-      uploadedPdfBytes = new Uint8Array(rec.buffer);
-      uploadedPdfName = rec.name;
-      if (uploadedPdfUrl) URL.revokeObjectURL(uploadedPdfUrl);
-      uploadedPdfUrl = URL.createObjectURL(new Blob([uploadedPdfBytes], { type: 'application/pdf' }));
-      if (ui.tab === 'exam') render();
+    let loadedAny = false;
+    for (const g of GRADE_LEVELS) {
+      const rec = await new Promise((res, rej) => {
+        const tx = db.transaction('pdfs', 'readonly');
+        const req = tx.objectStore('pdfs').get(`exam_pdf_${g.key}`);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => rej(req.error);
+      });
+      if (rec && rec.buffer && rec.name) {
+        const bytes = new Uint8Array(rec.buffer);
+        if (gradePdfs[g.key] && gradePdfs[g.key].url) URL.revokeObjectURL(gradePdfs[g.key].url);
+        gradePdfs[g.key] = {
+          name: rec.name,
+          bytes,
+          url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })),
+          pageCount: 0
+        };
+        loadedAny = true;
+      }
     }
+    if (loadedAny) render();
   } catch {}
 }
-async function deletePdfFromDB() {
+async function deletePdfFromDB(gk) {
+  const k = gradeKeyOf(gk);
   try {
     const db = await openPdfDB();
     await new Promise((res, rej) => {
       const tx = db.transaction('pdfs', 'readwrite');
-      tx.objectStore('pdfs').delete('active_exam_pdf');
+      tx.objectStore('pdfs').delete(`exam_pdf_${k}`);
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
   } catch {}
-  if (uploadedPdfUrl) URL.revokeObjectURL(uploadedPdfUrl);
-  uploadedPdfUrl = null; uploadedPdfName = ''; uploadedPdfBytes = null; pdfPageCount = 0; pdfZoom = 1.0;
+  if (gradePdfs[k] && gradePdfs[k].url) URL.revokeObjectURL(gradePdfs[k].url);
+  delete gradePdfs[k];
+  pdfZoom = 1.0;
   render();
-  toast('Deneme PDF’i kaldırıldı');
+  toast(`${gradeLabelOf(k)} deneme PDF’i kaldırıldı`);
 }
 
-function openPdfPicker() {
+function openPdfPicker(targetGk) {
   if (ui.role !== 'teacher') {
     toast('PDF yükleme yalnızca öğretmen modunda açıktır');
     return;
   }
+  const k = gradeKeyOf(targetGk || activeStudent().grade);
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = 'application/pdf';
   inp.onchange = async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    if (uploadedPdfUrl) URL.revokeObjectURL(uploadedPdfUrl);
-    uploadedPdfUrl = URL.createObjectURL(file);
-    uploadedPdfName = file.name;
-    pdfZoom = 1.0;
-    pdfPageCount = 0;
+    if (gradePdfs[k] && gradePdfs[k].url) URL.revokeObjectURL(gradePdfs[k].url);
+    const url = URL.createObjectURL(file);
+    let bytes = null;
     try {
       const buf = await file.arrayBuffer();
-      uploadedPdfBytes = new Uint8Array(buf);
-      await savePdfToDB(file.name, uploadedPdfBytes);
+      bytes = new Uint8Array(buf);
+      await savePdfToDB(k, file.name, bytes);
     } catch {
-      uploadedPdfBytes = null;
+      bytes = null;
     }
+    gradePdfs[k] = { url, name: file.name, bytes, pageCount: 0 };
+    pdfZoom = 1.0;
     render();
-    toast(`${file.name} kalıcı olarak yüklendi!`);
+    toast(`${gradeLabelOf(k)} için ${file.name} kalıcı olarak yüklendi!`);
   };
   inp.click();
 }
 
-async function renderPdfCanvasPages() {
+async function renderPdfCanvasPages(gk) {
+  const k = gradeKeyOf(gk);
+  const pdfEntry = getGradePdf(k);
   const wrap = document.getElementById('pdfPagesWrap');
   const stack = document.getElementById('pdfPagesStack');
   const loading = document.getElementById('pdfLoadingMsg');
   const countEl = document.getElementById('pdfPageCountLbl');
-  if (!wrap || !stack || !uploadedPdfUrl) return;
+  if (!wrap || !stack || !pdfEntry || !pdfEntry.url) return;
 
   const myToken = ++pdfRenderToken;
 
-  if (!uploadedPdfBytes || typeof window.pdfjsLib === 'undefined') {
+  if (!pdfEntry.bytes || typeof window.pdfjsLib === 'undefined') {
     if (loading) loading.remove();
     stack.innerHTML = `
       <div class="pdf-fallback-bar" style="width:100%">
         <span>PDF görüntüleyici çevrimdışı modda — mobilde tam ekran açıp kaydırabilirsin.</span>
-        <a class="btn btn-sm btn-primary" href="${uploadedPdfUrl}" target="_blank" rel="noopener">PDF'i Tam Ekran Aç</a>
+        <a class="btn btn-sm btn-primary" href="${pdfEntry.url}" target="_blank" rel="noopener">PDF'i Tam Ekran Aç</a>
       </div>
-      <iframe class="pdf-frame" src="${uploadedPdfUrl}#view=FitH" title="Deneme PDF"></iframe>
+      <iframe class="pdf-frame" src="${pdfEntry.url}#view=FitH" title="Deneme PDF"></iframe>
     `;
     return;
   }
@@ -3245,12 +3320,12 @@ async function renderPdfCanvasPages() {
   try {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await window.pdfjsLib.getDocument({ data: uploadedPdfBytes.slice() }).promise;
+    const pdf = await window.pdfjsLib.getDocument({ data: pdfEntry.bytes.slice() }).promise;
     if (myToken !== pdfRenderToken) return;
 
-    pdfPageCount = pdf.numPages;
-    if (countEl) countEl.textContent = `${pdfPageCount} Sayfa`;
-    if (loading) loading.textContent = `Sayfalar yükleniyor (0 / ${pdfPageCount})...`;
+    pdfEntry.pageCount = pdf.numPages;
+    if (countEl) countEl.textContent = `${pdfEntry.pageCount} Sayfa`;
+    if (loading) loading.textContent = `Sayfalar yükleniyor (0 / ${pdfEntry.pageCount})...`;
 
     stack.innerHTML = '';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -3294,9 +3369,9 @@ async function renderPdfCanvasPages() {
     stack.innerHTML = `
       <div class="pdf-fallback-bar" style="width:100%">
         <span>PDF doğrudan açılamadı — yeni sekmede görüntüleyebilirsin.</span>
-        <a class="btn btn-sm btn-primary" href="${uploadedPdfUrl}" target="_blank" rel="noopener">Yeni Sekmede Aç</a>
+        <a class="btn btn-sm btn-primary" href="${pdfEntry.url}" target="_blank" rel="noopener">Yeni Sekmede Aç</a>
       </div>
-      <iframe class="pdf-frame" src="${uploadedPdfUrl}#view=FitH" title="Deneme PDF"></iframe>
+      <iframe class="pdf-frame" src="${pdfEntry.url}#view=FitH" title="Deneme PDF"></iframe>
     `;
   }
 }
@@ -3355,7 +3430,7 @@ function updateExamOptikOnly(s) {
 function recomputeExistingResult(s) {
   const te = s.timedExam;
   if (!te.result) return;
-  const key = Array.isArray(te.answerKey) && te.answerKey.length === 20 ? te.answerKey : KARMA_ANSWER_KEY;
+  const key = getGradeExam(s.grade).answerKey;
   let correct = 0, wrong = 0, blank = 0;
   for (let i = 0; i < 20; i++) {
     const a = te.answers[i];
@@ -3372,8 +3447,14 @@ function recomputeExistingResult(s) {
 function renderExamView(s) {
   const container = document.getElementById('view-exam');
   const te = s.timedExam;
+  const gk = gradeKeyOf(s.grade);
+  const gLabel = gradeLabelOf(gk);
+  const gExam = getGradeExam(gk);
+  const gPdf = getGradePdf(gk);
+  te.title = gExam.title;
+  te.answerKey = [...gExam.answerKey];
   const isTeacher = ui.role === 'teacher';
-  const key = Array.isArray(te.answerKey) && te.answerKey.length === 20 ? te.answerKey : KARMA_ANSWER_KEY;
+  const key = gExam.answerKey;
   const isFinished = te.status === 'approved' || te.status === 'pending';
   const remClock = fmtClock(getTimedExamRemainingSec(s));
   const answered = te.answers.filter(Boolean).length;
@@ -3432,36 +3513,37 @@ function renderExamView(s) {
       <section class="pdf-pane" aria-label="Sorular">
         <div class="pdf-head">
           <span class="pdf-head-title">
-            ${uploadedPdfName ? esc(uploadedPdfName) : 'Sorular (PDF Görüntüleyici)'}
-            ${uploadedPdfUrl ? `<span class="num" id="pdfPageCountLbl" style="margin-left:6px;font-size:12px;color:var(--blue)">${pdfPageCount ? pdfPageCount + ' Sayfa' : ''}</span>` : ''}
+            ${gPdf && gPdf.name ? esc(gPdf.name) : `${esc(gLabel)} Deneme PDF`}
+            ${gPdf && gPdf.url ? `<span class="num" id="pdfPageCountLbl" style="margin-left:6px;font-size:12px;color:var(--blue)">${gPdf.pageCount ? gPdf.pageCount + ' Sayfa' : ''}</span>` : ''}
           </span>
           <div class="pdf-head-actions">
-            ${uploadedPdfUrl ? `
+            ${gPdf && gPdf.url ? `
               <div class="pdf-zoom-grp">
                 <button type="button" class="btn btn-sm" id="btnPdfZoomOut" aria-label="Küçült">−</button>
                 <span class="pdf-zoom-lbl num" id="pdfZoomLbl">${Math.round(pdfZoom * 100)}%</span>
                 <button type="button" class="btn btn-sm" id="btnPdfZoomIn" aria-label="Büyüt">+</button>
               </div>
-              <a class="btn btn-sm" href="${uploadedPdfUrl}" target="_blank" rel="noopener">Tam Ekran</a>
+              <a class="btn btn-sm" href="${gPdf.url}" target="_blank" rel="noopener">Tam Ekran</a>
             ` : ''}
             <button type="button" class="btn btn-sm" id="btnToggleWidePdf">${ui.examWidePdf ? 'Cevap Kağıdını Göster' : 'PDF Tam Genişlik'}</button>
-            ${isTeacher && uploadedPdfUrl ? `<button type="button" class="btn btn-sm" id="btnClearPdf">PDF Kaldır</button>` : ''}
-            ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" id="btnPickPdf">${iconSVG('upload')}PDF Yükle</button>` : ''}
+            ${isTeacher && gPdf && gPdf.url ? `<button type="button" class="btn btn-sm" id="btnClearPdf">PDF Kaldır</button>` : ''}
+            ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" id="btnPickPdf">${iconSVG('upload')}${esc(gLabel)} PDF Yükle</button>` : ''}
           </div>
         </div>
-        ${uploadedPdfUrl
+        ${gPdf && gPdf.url
           ? `<div class="pdf-pages-wrap" id="pdfPagesWrap">
                <div class="pdf-loading" id="pdfLoadingMsg">PDF sayfaları hazırlanıyor...</div>
                <div class="pdf-pages-stack" id="pdfPagesStack"></div>
              </div>`
-          : `<div class="pdf-body">
-              ${SAMPLE_QUESTIONS.map(q => `
-                <div class="q-card">
-                  <div class="q-no">Soru ${q.no} · ${esc(q.topic)}</div>
-                  <div class="q-txt">${esc(q.text)}</div>
-                  <div class="q-opts">${q.opts.map(o => `<span>${esc(o)}</span>`).join('')}</div>
-                </div>
-              `).join('')}
+          : `<div class="pdf-empty">
+              <div class="pdf-empty-ic">${iconSVG('upload')}</div>
+              <div class="pdf-empty-title">${esc(gLabel)} için henüz deneme PDF'i yüklenmedi</div>
+              <div class="pdf-empty-sub">
+                ${isTeacher
+                  ? `${esc(gLabel)} deneme PDF dosyasını yüklediğinizde bu sınıftaki tüm öğrenciler soruları burada görecek.`
+                  : 'Öğretmenin sınıfın için deneme PDF dosyasını yüklediğinde sorular burada görünecek.'}
+              </div>
+              ${isTeacher ? `<button type="button" class="btn btn-primary" id="btnPickPdfEmpty" style="margin-top:6px">${iconSVG('upload')}${esc(gLabel)} PDF Yükle</button>` : ''}
             </div>`}
       </section>
 
@@ -3517,8 +3599,8 @@ function renderExamView(s) {
     </div>
   `;
 
-  if (uploadedPdfUrl) {
-    requestAnimationFrame(() => renderPdfCanvasPages());
+  if (gPdf && gPdf.url) {
+    requestAnimationFrame(() => renderPdfCanvasPages(gk));
   }
 
   // Keep active question dot centered on phone
@@ -3534,14 +3616,14 @@ function renderExamView(s) {
     pdfZoom = Math.max(0.75, Math.round((pdfZoom - 0.15) * 100) / 100);
     const lbl = document.getElementById('pdfZoomLbl');
     if (lbl) lbl.textContent = `${Math.round(pdfZoom * 100)}%`;
-    renderPdfCanvasPages();
+    renderPdfCanvasPages(gk);
   });
   const btnZIn = document.getElementById('btnPdfZoomIn');
   if (btnZIn) btnZIn.addEventListener('click', () => {
     pdfZoom = Math.min(2.0, Math.round((pdfZoom + 0.15) * 100) / 100);
     const lbl = document.getElementById('pdfZoomLbl');
     if (lbl) lbl.textContent = `${Math.round(pdfZoom * 100)}%`;
-    renderPdfCanvasPages();
+    renderPdfCanvasPages(gk);
   });
 
   document.getElementById('btnToggleWidePdf').addEventListener('click', () => {
@@ -3549,9 +3631,11 @@ function renderExamView(s) {
     render();
   });
   const btnPick = document.getElementById('btnPickPdf');
-  if (btnPick) btnPick.addEventListener('click', openPdfPicker);
+  if (btnPick) btnPick.addEventListener('click', () => openPdfPicker(gk));
+  const btnPickEmpty = document.getElementById('btnPickPdfEmpty');
+  if (btnPickEmpty) btnPickEmpty.addEventListener('click', () => openPdfPicker(gk));
   const btnClrPdf = document.getElementById('btnClearPdf');
-  if (btnClrPdf) btnClrPdf.addEventListener('click', deletePdfFromDB);
+  if (btnClrPdf) btnClrPdf.addEventListener('click', () => deletePdfFromDB(gk));
 
   const btnToggle = document.getElementById('btnToggleTimed');
   if (btnToggle) {
@@ -3716,18 +3800,35 @@ function renderDrawer(s, g) {
   document.getElementById('btnToggleTop10').classList.toggle('btn-primary', Boolean(s.bonuses.top10Rank));
   document.getElementById('btnToggleSchool95').classList.toggle('btn-primary', Boolean(s.bonuses.schoolExam95));
 
+  const egk = gradeKeyOf(ui.examEditGrade || s.grade);
+  ui.examEditGrade = egk;
+  const egLabel = gradeLabelOf(egk);
+  const gExam = getGradeExam(egk);
+  const gPdf = getGradePdf(egk);
+
+  document.getElementById('examGradeLbl').textContent = egLabel;
+  document.getElementById('examConfigTitle').textContent = `${egLabel} Denemesi & Anahtarı`;
+  document.getElementById('drawerPdfBadge').textContent = gPdf ? `PDF: ${gPdf.name.slice(0, 18)}${gPdf.name.length > 18 ? '…' : ''}` : 'PDF yok';
+  const btnDClr = document.getElementById('btnDrawerClearPdf');
+  if (btnDClr) btnDClr.style.display = gPdf ? '' : 'none';
+  document.getElementById('btnDrawerPickPdf').textContent = gPdf ? `${egLabel} PDF Değiştir` : `${egLabel} PDF Yükle`;
+
+  document.querySelectorAll('[data-exam-grade]').forEach(b => {
+    const k = b.dataset.examGrade;
+    const hasPdf = Boolean(getGradePdf(k));
+    b.classList.toggle('btn-primary', k === egk);
+    b.textContent = `${k}. Sınıf${hasPdf ? ' ✓' : ''}`;
+  });
+
+  document.getElementById('drawerExamStudentLbl').textContent = `${s.firstName} (${gradeLabelOf(s.grade)})`;
   document.getElementById('teacherApproveLbl').textContent =
     s.timedExam.status === 'approved' ? 'Onaylı (+45)'
     : s.timedExam.status === 'pending' ? 'Onay Bekliyor' : 'Hazır';
 
   const titleInp = document.getElementById('examTitleInput');
-  if (document.activeElement !== titleInp) titleInp.value = s.timedExam.title;
+  if (document.activeElement !== titleInp) titleInp.value = gExam.title;
 
-  const key = Array.isArray(s.timedExam.answerKey) && s.timedExam.answerKey.length === 20
-    ? s.timedExam.answerKey
-    : [...KARMA_ANSWER_KEY];
-  s.timedExam.answerKey = key;
-
+  const key = gExam.answerKey;
   const bulkInp = document.getElementById('bulkKeyInput');
   if (document.activeElement !== bulkInp) bulkInp.value = key.join('');
 
@@ -3743,11 +3844,12 @@ function renderDrawer(s, g) {
   `).join('');
   document.querySelectorAll('[data-key-q]').forEach(btn => btn.addEventListener('click', () => {
     const qi = Number(btn.dataset.keyQ), val = btn.dataset.keyV;
-    s.timedExam.answerKey[qi] = val;
-    saveExamKey(s.id, s.timedExam.answerKey);
-    recomputeExistingResult(s);
+    const cfg = getGradeExam(ui.examEditGrade);
+    cfg.answerKey[qi] = val;
+    saveGradeExams();
+    syncGradeExamToStudents(ui.examEditGrade);
     render();
-    toast(`Soru ${qi + 1} cevap anahtarı ${val} olarak kaydedildi`);
+    toast(`${gradeLabelOf(ui.examEditGrade)} · Soru ${qi + 1} cevap anahtarı ${val} kaydedildi`);
   }));
 
   document.getElementById('goalTargetLbl').textContent = `${s.monthlyPointGoal} p`;
@@ -3860,7 +3962,11 @@ const syncBodyScrollLock = () => {
 };
 
 const switchStudent = id => {
-  ui.studentId = id; ui.selectedStopIdx = null; ui.mobileQIdx = 0; render();
+  ui.studentId = id;
+  ui.examEditGrade = gradeKeyOf(activeStudent().grade);
+  ui.selectedStopIdx = null;
+  ui.mobileQIdx = 0;
+  render();
   notifyParent({ type: 'UMODE_EVENT', action: 'student_changed', studentId: id });
 };
 document.getElementById('studentSel').addEventListener('change', e => switchStudent(e.target.value));
@@ -4013,23 +4119,34 @@ document.getElementById('btnToggleSchool95').addEventListener('click', () => {
   const s = activeStudent(); s.bonuses.schoolExam95 = !s.bonuses.schoolExam95; render();
 });
 
+document.querySelectorAll('[data-exam-grade]').forEach(btn => btn.addEventListener('click', () => {
+  ui.examEditGrade = gradeKeyOf(btn.dataset.examGrade);
+  renderDrawer(activeStudent(), compute(activeStudent()));
+}));
 document.getElementById('examTitleInput').addEventListener('input', e => {
-  const s = activeStudent();
-  s.timedExam.title = e.target.value || 'Fen Branş Denemesi (20 Soru)';
-  const el = document.querySelector('.exam-title');
-  if (el) el.textContent = s.timedExam.title;
+  const gk = gradeKeyOf(ui.examEditGrade);
+  const cfg = getGradeExam(gk);
+  cfg.title = e.target.value || `${gradeLabelOf(gk)} Fen Branş Denemesi (20 Soru)`;
+  saveGradeExams();
+  syncGradeExamToStudents(gk);
+  if (gradeKeyOf(activeStudent().grade) === gk) {
+    const el = document.querySelector('.exam-title');
+    if (el) el.textContent = cfg.title;
+  }
 });
-document.getElementById('btnDrawerPickPdf').addEventListener('click', openPdfPicker);
+document.getElementById('btnDrawerPickPdf').addEventListener('click', () => openPdfPicker(ui.examEditGrade));
+document.getElementById('btnDrawerClearPdf').addEventListener('click', () => deletePdfFromDB(ui.examEditGrade));
 document.getElementById('bulkKeyInput').addEventListener('input', e => {
   const clean = e.target.value.toUpperCase().replace(/[^ABCD]/g, '').slice(0, 20);
   if (e.target.value !== clean) e.target.value = clean;
   if (clean.length === 20) {
-    const s = activeStudent();
-    s.timedExam.answerKey = clean.split('');
-    saveExamKey(s.id, s.timedExam.answerKey);
-    recomputeExistingResult(s);
+    const gk = gradeKeyOf(ui.examEditGrade);
+    const cfg = getGradeExam(gk);
+    cfg.answerKey = clean.split('');
+    saveGradeExams();
+    syncGradeExamToStudents(gk);
     render();
-    toast('20 soruluk cevap anahtarı kaydedildi!');
+    toast(`${gradeLabelOf(gk)} için 20 soruluk cevap anahtarı kaydedildi!`);
   }
 });
 
@@ -4055,7 +4172,7 @@ document.getElementById('btnSavePin').addEventListener('click', () => {
 
 document.getElementById('btnApproveExam').addEventListener('click', () => {
   const s = activeStudent();
-  const key = Array.isArray(s.timedExam.answerKey) && s.timedExam.answerKey.length === 20 ? s.timedExam.answerKey : KARMA_ANSWER_KEY;
+  const key = getGradeExam(s.grade).answerKey;
   if (!s.timedExam.result) {
     s.timedExam.answers = key.map((ch, idx) => idx === 5 ? (ch === 'D' ? 'A' : 'D') : idx === 13 ? (ch === 'C' ? 'B' : 'C') : idx === 18 ? '' : ch);
     gradeKarmaExam(s, true); return;
@@ -4101,6 +4218,7 @@ document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('clic
 document.getElementById('btnReset').addEventListener('click', () => {
   uModeEnabled = true; examWeekX2 = false; lastShownPtsByStudent = {};
   students = makeInitialData();
+  syncAllGradeExamsToStudents();
   render(); toast('Örnek veriler sıfırlandı');
 });
 
@@ -4116,6 +4234,7 @@ window.addEventListener('message', e => {
 
   const prevRole = ui.role;
   const prevSid = ui.studentId;
+  const prevGrade = gradeKeyOf(activeStudent().grade);
   ui.role = msg.role === 'teacher' ? 'teacher' : 'student';
   if (typeof msg.uModeEnabled === 'boolean') {
     uModeEnabled = msg.uModeEnabled;
@@ -4124,10 +4243,9 @@ window.addEventListener('message', e => {
   if (ui.role !== 'teacher') toggleDrawer(false);
 
   if (Array.isArray(msg.students) && msg.students.length) {
-    let savedChars = {}, savedKeys = {};
+    let savedChars = {};
     try {
       savedChars = JSON.parse(localStorage.getItem('umode_chars_v2') || '{}');
-      savedKeys = JSON.parse(localStorage.getItem('umode_exam_keys_v1') || '{}');
     } catch {}
 
     const prevMap = new Map(students.map(x => [x.id, x]));
@@ -4135,9 +4253,17 @@ window.addEventListener('message', e => {
     students = msg.students.map((inc, idx) => {
       const old = prevMap.get(inc.id);
       const firstName = (inc.name || 'Öğrenci').trim().split(/\s+/)[0] || 'Öğrenci';
-      const defaultKey = Array.isArray(savedKeys[inc.id]) && savedKeys[inc.id].length === 20
-        ? savedKeys[inc.id]
-        : (old && old.timedExam && old.timedExam.answerKey) || [...KARMA_ANSWER_KEY];
+      const gExam = getGradeExam(inc.grade || '8. Sınıf');
+      const te = old && old.timedExam ? {
+        ...old.timedExam,
+        title: gExam.title,
+        answerKey: [...gExam.answerKey]
+      } : {
+        title: gExam.title,
+        limitMin: 30, status: 'idle', elapsedSec: 0, startedAt: 0, tabLeaves: 0,
+        answerKey: [...gExam.answerKey],
+        answers: Array(20).fill(''), result: null, verifyQ: null
+      };
 
       return {
         id: inc.id,
@@ -4158,12 +4284,7 @@ window.addEventListener('message', e => {
               return { ...r, read: Boolean(r.read || (oldR && oldR.read)) };
             })
           : [],
-        timedExam: old ? old.timedExam : {
-          title: `${inc.grade || 'Fen'} Branş Denemesi (20 Soru)`,
-          limitMin: 30, status: 'idle', elapsedSec: 0, startedAt: 0, tabLeaves: 0,
-          answerKey: defaultKey,
-          answers: Array(20).fill(''), result: null, verifyQ: null
-        },
+        timedExam: te,
         historyWeeks: old ? old.historyWeeks : (Array.isArray(inc.historyWeeks) ? inc.historyWeeks : []),
         exams: Array.isArray(inc.exams) ? inc.exams : [],
         homeworks: Array.isArray(inc.homeworks) ? inc.homeworks : [],
@@ -4180,13 +4301,19 @@ window.addEventListener('message', e => {
     ui.studentId = students[0].id;
   }
 
+  const nextGrade = gradeKeyOf(activeStudent().grade);
+  if (prevSid !== ui.studentId || prevGrade !== nextGrade) {
+    ui.examEditGrade = nextGrade;
+  }
+
   // Avoid rebuilding PDF canvases unnecessarily if nothing changed on exam tab
-  const keepPdf = ui.tab === 'exam' && uploadedPdfUrl && prevRole === ui.role && prevSid === ui.studentId;
+  const activePdf = getGradePdf(nextGrade);
+  const keepPdf = ui.tab === 'exam' && Boolean(activePdf && activePdf.url) && prevRole === ui.role && prevSid === ui.studentId && prevGrade === nextGrade;
   if (!keepPdf) render();
 });
 
 render();
-loadPdfFromDB();
+loadAllPdfsFromDB();
 notifyParent({ type: 'UMODE_READY' });
 </script>
 </body>
